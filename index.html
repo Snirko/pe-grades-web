@@ -973,7 +973,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .ghtoken{width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;direction:ltr}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T11:54:56.637Z";</script>
+<script>window.__BUILT_AT="2026-12-12T12:00:48.397Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -3371,8 +3371,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // מאגר פרטי (pe-grades-sync), קובץ אחד. נשלחים רק קודי זיהוי, ציונים, נוכחות וציון תקופתי – בלי שמות, הערות או פירוט פטורים.
   // השמות נשארים במכשירים ומגיעים למחשב פעם אחת בקובץ גיבוי. במחשב (דפדפן) זה הסנכרון היחיד; באייפון/אייפד הוא לצד iCloud.
   var GH = { busy: false, again: false, timer: null, err: '', at: 0, path: 'sync.json', repo: 'Snirko/pe-grades-sync' };
-  function ghCfg() { try { return JSON.parse(localStorage.getItem('grades.gh') || 'null'); } catch (e) { return null; } }
-  function ghSetCfg(c) { try { if (c) localStorage.setItem('grades.gh', JSON.stringify(c)); else localStorage.removeItem('grades.gh'); } catch (e) {} }
+  // באפליקציה ההגדרה נשמרת בקובץ במכשיר (ל-WebView אין localStorage קבוע); בדפדפן – localStorage
+  function ghCfg() {
+    if (Native.isNative) return GH.cfg || null;
+    try { return JSON.parse(localStorage.getItem('grades.gh') || 'null'); } catch (e) { return null; }
+  }
+  function ghSetCfg(c) {
+    if (Native.isNative) { GH.cfg = c || null; Native.call('prefsSet', { json: JSON.stringify({ gh: GH.cfg }) }).catch(function () {}); return; }
+    try { if (c) localStorage.setItem('grades.gh', JSON.stringify(c)); else localStorage.removeItem('grades.gh'); } catch (e) {}
+  }
+  function ghLoadCfg() {
+    if (!Native.isNative) return Promise.resolve();
+    return Native.call('prefsGet').then(function (t) { var p = null; try { p = JSON.parse(t || 'null'); } catch (e) {} GH.cfg = p && p.gh || null; }).catch(function () {});
+  }
   function ghMe() {
     var c = ghCfg() || {}; if (c.me) return c.me;
     c.me = (Native.isNative ? 'dev-' : 'pc-') + Math.random().toString(36).slice(2, 8); ghSetCfg(c); return c.me;
@@ -5737,7 +5748,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     applyTheme();
     render();
     cloudInit();
-    setTimeout(function () { if (ghCfg()) ghSync(); }, 1500);
+    ghLoadCfg().then(function () { setTimeout(function () { if (ghCfg()) ghSync(); }, 1500); });
   }).catch(function () { render(); });
 
   window.__app = { get data() { return data; }, get original() { return original; } }; // לבדיקות
