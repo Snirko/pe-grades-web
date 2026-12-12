@@ -973,7 +973,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .ghtoken{width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;direction:ltr}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T11:46:48.846Z";</script>
+<script>window.__BUILT_AT="2026-12-12T11:54:56.637Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -3404,12 +3404,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     inc.log = data && data.log; inc.syncLog = data && data.syncLog;
     return inc;
   }
+  // באפליקציה הבקשה עוברת דרך הצד הנייטיבי (ה-WebView חוסם בקשות כאלה); בדפדפן – fetch רגיל
+  function ghFetch(url, opt) {
+    opt = opt || {};
+    if (!Native.isNative) return fetch(url, { method: opt.method || 'GET', cache: 'no-store', headers: opt.headers, body: opt.body });
+    return Native.call('http', { url: url, method: opt.method || 'GET', headers: opt.headers, body: opt.body || null }).then(function (r) {
+      return { status: r.status, ok: r.status >= 200 && r.status < 300, json: function () { return Promise.resolve(JSON.parse(r.text || 'null')); } };
+    });
+  }
+  function ghHeaders(t) { return { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }; }
   function ghApi(method, body, extra) {
     var c = ghCfg();
-    return fetch('https://api.github.com/repos/' + GH.repo + '/contents/' + GH.path + (extra || ''), {
-      method: method, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      body: body ? JSON.stringify(body) : undefined
+    return ghFetch('https://api.github.com/repos/' + GH.repo + '/contents/' + GH.path + (extra || '') + (method === 'GET' ? '?t=' + Date.now() : ''), {
+      method: method, headers: ghHeaders(c.token), body: body ? JSON.stringify(body) : undefined
     });
   }
   function ghRead() {
@@ -3420,7 +3427,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       return r.json().then(function (j) {
         if (j.content) return { sha: j.sha, text: b64ToText(j.content.replace(/\s/g, '')) };
         // קובץ גדול מ-1MB: קוראים דרך ה-blob
-        return fetch('https://api.github.com/repos/' + GH.repo + '/git/blobs/' + j.sha, { cache: 'no-store', headers: { Authorization: 'Bearer ' + ghCfg().token, Accept: 'application/vnd.github+json' } })
+        return ghFetch('https://api.github.com/repos/' + GH.repo + '/git/blobs/' + j.sha, { headers: ghHeaders(ghCfg().token) })
           .then(function (r2) { return r2.json(); }).then(function (b) { return { sha: j.sha, text: b64ToText(b.content.replace(/\s/g, '')) }; });
       });
     });
@@ -3462,7 +3469,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (got) { syncLogAdd('down', got === 1 ? 'התקבל שינוי אחד מ-GitHub' : 'התקבלו ' + got + ' שינויים מ-GitHub'); }
       if (manual) toast(got ? 'סונכרן · התקבלו שינויים' : 'סונכרן');
     }).catch(function (e) {
-      GH.err = e.message === 'auth' ? 'מפתח הגישה לא תקין או שפג תוקפו' : e.message === 'foreign' ? 'במאגר יש נתונים של קובץ ציונים אחר' : 'אין חיבור ל-GitHub כרגע, ננסה שוב';
+      GH.err = e.message === 'auth' ? 'מפתח הגישה לא תקין או שפג תוקפו' : e.message === 'foreign' ? 'במאגר יש נתונים של קובץ ציונים אחר' : 'אין חיבור ל-GitHub כרגע, ננסה שוב (' + (e && e.message || e) + ')';
       if (manual) toast(GH.err, 4000);
       if (e.message !== 'auth' && e.message !== 'foreign') { clearTimeout(GH.timer); GH.timer = setTimeout(ghSync, 60000); }
     }).then(function () {
@@ -3490,14 +3497,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     return h + '</div>';
   }
-  function ghConnect() {
+  function ghConnect(after) {
+    var redraw = typeof after === 'function' ? after : render;
     var el = document.getElementById('gh-token'), t = el && el.value.trim();
     if (!t) return toast('צריך להדביק מפתח גישה');
     ghSetCfg({ token: t, me: (ghCfg() || {}).me, seen: 0 });
-    fetch('https://api.github.com/repos/' + GH.repo, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' } }).then(function (r) {
+    ghFetch('https://api.github.com/repos/' + GH.repo, { headers: ghHeaders(t) }).then(function (r) {
       if (!r.ok) throw new Error(r.status === 404 ? 'המאגר ' + GH.repo + ' לא נמצא, או שלמפתח אין גישה אליו' : 'המפתח לא התקבל (' + r.status + ')');
-      toast('מחובר · מסנכרן…'); render(); return ghSync(true);
-    }).catch(function (e) { ghSetCfg(null); toast(e.message, 5000); render(); });
+      toast('מחובר · מסנכרן…'); redraw(); return ghSync(true);
+    }).catch(function (e) { ghSetCfg(null); toast('החיבור נכשל: ' + (e && e.message || e), 6000); redraw(); });
   }
 
   function cloudInit() {
@@ -4678,7 +4686,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '</div><div class="section-title">קבצים וסנכרון</div><div class="list">' +
       '<button class="row" data-sact="files"><div class="grow"><div class="title">קבצים, ייצוא וגיבוי</div><div class="meta">ייצוא לאקסל, פתיחת קובץ, סנכרון ידני, היסטוריית שינויים</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="synclog"><div class="grow"><div class="title">לוג סנכרון</div><div class="meta">' + (lastSync() ? 'אחרון: ' + new Date(lastSync()).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'עוד לא בוצע') + '</div></div><span class="chev">‹</span></button>' +
-      '</div></div>';
+      '</div></div>' + ghCard().replace(/data-act=/g, 'data-sact=') + '</div>';
     $sheet.innerHTML = h; $sheet.classList.remove('hidden');
     var close = function () { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; $sheet.onchange = null; };
     $sheet.onchange = function (e) {
@@ -4691,6 +4699,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (a === 'close') return close();
       if (a === 'sem') { withPending(function () { semSwitchTo(v); openSettings(); }); return; }
       if (a === 'theme') { data.theme = v; applyTheme(); saveNow(); return openSettings(); }
+      if (a === 'ghconnect') return ghConnect(openSettings);
+      if (a === 'ghnow') { saveNow(); return ghSync(true); }
+      if (a === 'ghoff') { if (confirm('לנתק את הסנכרון עם המחשב במכשיר הזה? הנתונים נשארים כאן.')) { ghSetCfg(null); openSettings(); } return; }
       close();
       if (a === 'layers') openLayerTests();
       if (a === 'tt') { view = { name: 'ttedit', day: 0, ret: snap() }; render(); window.scrollTo(0, 0); }
