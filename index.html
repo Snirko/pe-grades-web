@@ -1071,9 +1071,15 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .tlocked{background:#eef2ff;color:#3730a3;border-radius:12px;padding:10px 14px;margin:0 2px 10px;font-size:14px;font-weight:600}
 .tinput:disabled,.tinput.set:disabled,.tinput.sug:disabled{opacity:1;background:transparent;border:1.5px dashed var(--line);color:var(--text)}
 @media (prefers-color-scheme: dark){.tlocked{background:#1e1b4b;color:#c7d2fe}}
+/* השורה של התלמיד שמזינים לו עכשיו – רקע שונה כדי שכל הנתונים שלו ייראו יחד */
+.termtbl tbody tr:focus-within td{background:#eef4ff}
+.termtbl tbody tr:focus-within td.tname{background:#e2ecff;box-shadow:inset -4px 0 0 #2e86de}
+.termtbl tbody tr:hover:not(:focus-within) td{background:rgba(46,134,222,.04)}
+.termtbl tbody tr:hover:not(:focus-within) td.tname{background:#f6f9ff}
+@media (prefers-color-scheme: dark){.termtbl tbody tr:focus-within td{background:#18263f}.termtbl tbody tr:focus-within td.tname{background:#1d2f4f}.termtbl tbody tr:hover:not(:focus-within) td.tname{background:#1f2236}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T14:13:10.015Z";</script>
+<script>window.__BUILT_AT="2026-12-12T15:13:20.694Z";</script>
 </head>
 <body>
 <div id="app"></div>
