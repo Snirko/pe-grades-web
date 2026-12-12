@@ -1086,7 +1086,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.tsug,.tsugl{background:#3a3210;color:#f5d76e}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T20:28:08.141Z";</script>
+<script>window.__BUILT_AT="2026-12-12T20:58:02.142Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4644,7 +4644,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     { code: '40', text: 'הנך מצטיין בחינוך גופני!' },
     { code: '41', text: 'פטור מחינוך גופני' },
     { code: '45', text: 'עליך לשתף פעולה עם חבריך בשיעור חינוך גופני' },
-    { code: '46', text: 'עליך להיות פעיל ולגלות מוטיבציה בשיעורי חינוך גופני' }
+    { code: '46', text: 'עליך להיות פעיל ולגלות מוטיבציה בשיעורי חינוך גופני' },
+    // נבחרו מטבלת הערות המעקב של בית הספר (12.12.2026)
+    { code: '23', text: 'התקדמת יפה במהלך המחצית.' },
+    { code: '25', text: 'לאחרונה חל שיפור ביחסך למקצוע.' },
+    { code: '27', text: 'השתתפותך הפעילה בשיעורים תורמת ללמידה בכיתה.' },
+    { code: '29', text: 'הנך משקיע מאמצים בעבודתך ומתקדם.' },
+    { code: '221', text: 'חל שיפור בנוכחותך הסדירה בשעורים' },
+    { code: '222', text: 'הנך משתדל ומשקיע מאמצים למרות הקשיים' },
+    { code: '224', text: 'ניכרת התמדה ורצינות בעבודתך' },
+    { code: '225', text: 'הינך מקפיד להגיע לשיעורים' },
+    { code: '230', text: 'אתה מגלה יוזמה ואחריות אישית' },
+    { code: '311', text: 'היעדרויותיך פוגעות בהישגיך' },
+    { code: '313', text: 'אין אפשרות להעריך הישגיך עקב היעדרויותיך הרבות' },
+    { code: '315', text: 'שיפרת הישגיך, יש מקום לשיפור נוסף' },
+    { code: '320', text: 'עליך להשתתף בשיעורים באופן פעיל' },
+    { code: '322', text: 'עליך להקפיד להגיע בזמן לשעורים' },
+    { code: '323', text: 'עליך להימנע משימוש מרצונך בטלפון נייד בשיעור' },
+    { code: '325', text: 'עליך להגביר מאמצים ולגלות התמדה' },
+    { code: '326', text: 'אינך ממצה את יכולותיך' },
+    { code: '329', text: 'עליך לגלות עניין ומעורבות במהלך השיעור' },
+    { code: '335', text: 'אינך מקפיד להגיע לשיעורים' },
+    { code: '342', text: 'אינך מדבר בכבוד לזולת' },
+    { code: '343', text: 'עליך לשפר יחסך לחבריך ולצוות החינוכי' },
+    { code: '344', text: 'עליך לשפר יחסך לחבריך' },
+    { code: '716', text: 'השתתפותך באימונים תורמת לרוח גבית של הקבוצה. המשך כך.' },
+    { code: '717', text: 'התנהגותך באימונים טעונה שיפור מבחינה חברתית. מצופה ממך שינוי חיובי.' },
+    { code: '725', text: 'ניכרת הקשבה מיטבית והתנהגות מכבדת אך חסרה השתתפות פעילה.' },
+    { code: '726', text: 'עליך לגייס כוחות להשתתפות פעילה במשימות השיעור.' }
   ];
   // הבנק = הקודים של בית הספר + מה שנוסף בחלון "בנק הערות" (קוד שהוגדר שם גובר)
   function bankList() {
@@ -4655,13 +4682,30 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function bankFind(re) { return bankList().filter(function (b) { return re.test(b.text); })[0]; }
   // הצעת קודים לפי הנתונים של התלמיד בתקופה
   function termSuggestCodes(k, x, tot) {
-    var out = [], add = function (b, why) { if (b && !out.some(function (o) { return o.code === b.code; })) out.push({ code: b.code, text: b.text, why: why }); };
+    var out = [], bank = bankList();
+    var add = function (code, why) {
+      var b = bank.filter(function (q) { return String(q.code) === code; })[0];
+      if (b && !out.some(function (o) { return o.code === b.code; })) out.push({ code: b.code, text: b.text, why: why });
+    };
     var r = semRange(periodInfo(termPeriod())[2]), ex = (x.st.exempts || []).filter(function (e) { return !e.x && (e.from || '') <= r[1] && (e.type === 'year' || !e.until || e.until >= r[0]); })[0];
-    if (ex) add(bankFind(/פטור/), 'יש לו פטור במחצית');
-    if (tot !== null && tot >= 95 && !ex) add(bankFind(/מצטיין/), 'ציון ' + tot);
-    if (k.n.ds >= 2) add(bankFind(/לשתף פעולה/), 'הפרעה ב־' + k.n.ds + ' שיעורים');
-    var attP = k.held ? (k.held - k.n.np - k.n.s - k.n.a) / k.held : 1;
-    if (k.n.np >= 2 || (k.held >= 4 && attP < 0.7)) add(bankFind(/פעיל|מוטיבציה/), k.n.np ? 'לא השתתף ב־' + k.n.np + ' שיעורים' : 'השתתפות נמוכה');
+    var miss = k.n.a + k.n.s, missP = k.held ? miss / k.held : 0, active = k.held ? (k.held - miss - k.n.np) / k.held : 1;
+    // שיפור במבחנים: כמה מבחנים שבהם התוצאה האחרונה טובה מהראשונה
+    var sem = periodInfo(termPeriod())[2], improved = 0;
+    Object.keys(((x.st.hist || {})[sem]) || {}).forEach(function (tn) { var h = x.st.hist[sem][tn].filter(function (e) { return !e.x; }); if (h.length > 1 && String(h[h.length - 1].v) === String(R(x.st)[tn]) && String(h[0].v) !== String(h[h.length - 1].v)) improved++; });
+    if (ex) add('41', 'יש לו פטור במחצית');
+    if (k.held >= 4 && missP >= 0.5) add('313', 'נעדר מ־' + miss + ' מתוך ' + k.held + ' שיעורים');
+    else if (k.held >= 4 && missP >= 0.25) add('335', 'נעדר/הבריז ב־' + miss + ' מתוך ' + k.held + ' שיעורים');
+    if (miss >= 3) add('311', miss + ' היעדרויות והברזות');
+    if (k.n.ds >= 3) add('717', 'הפרעה ב־' + k.n.ds + ' שיעורים');
+    if (k.n.ds >= 2) add('45', 'הפרעה ב־' + k.n.ds + ' שיעורים');
+    if (k.n.np >= 2) { add('320', 'לא השתתף ב־' + k.n.np + ' שיעורים'); add('46', 'לא השתתף ב־' + k.n.np + ' שיעורים'); }
+    else if (k.held >= 4 && active < 0.7) add('46', 'השתתפות נמוכה');
+    if (k.n.lt >= 2) add('322', 'איחר ל־' + k.n.lt + ' שיעורים');
+    if (tot !== null && tot >= 95 && !ex) add('40', 'ציון ' + tot);
+    if (improved >= 2) add('23', 'השתפר ב־' + improved + ' מבחנים');
+    if (k.tAvg !== null && k.tAvg < 60 && k.held >= 4 && active >= 0.9) add('222', 'מגיע ומשתתף, מבחנים נמוכים');
+    if (k.held >= 4 && miss === 0 && !ex) add('225', 'הגיע לכל ' + k.held + ' השיעורים');
+    if (k.held >= 4 && active >= 0.95 && tot !== null && tot >= 85 && !ex) add('27', 'משתתף באופן פעיל');
     return out;
   }
   function sugChips(list, sid, max) {
