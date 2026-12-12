@@ -1103,9 +1103,11 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .cpo{padding:9px 14px;font-size:16px;line-height:1.35;cursor:pointer;text-align:start}
 .cpo:hover,.cpo.on{background:#eaf3fd}
 @media (prefers-color-scheme: dark){.cpo:hover,.cpo.on{background:#16324f}}
+.banner.ghwarn{background:#fff1e0;border-color:#f3b562}
+@media (prefers-color-scheme: dark){.banner.ghwarn{background:#3b2a12}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T22:07:55.969Z";</script>
+<script>window.__BUILT_AT="2026-12-12T22:35:44.051Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4539,6 +4541,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var cur = curUnit && (view.name === 'unit' || view.name === 'attclass' || view.name === 'class' || view.name === 'lesson') ? curUnitSafe() : null;
     var h = '<div class="top"><div class="top-row"><h1>כיתות<div class="h2sub">' + SEM[data.semester] + '</div></h1>' + gearBtn() + '</div>' + sectorSwitch() + '</div><div class="page">';
     if (data.dirty) h += '<div class="banner"><div class="grow">יש שינויים בציונים שעוד לא יוצאו לקובץ האקסל</div><button class="btn primary small" data-act="export">ייצוא</button></div>';
+    if (!Native.isNative && !(ghCfg() || {}).token) h += '<div class="banner ghwarn"><div class="grow">⚠️ המחשב הזה לא מחובר לסנכרון – מה שמזינים כאן לא עובר לאייפד</div><button class="btn primary small" data-act="ghsetup">חיבור</button></div>';
+    else if (!Native.isNative && GH.err) h += '<div class="banner ghwarn"><div class="grow">⚠️ ' + esc(GH.err) + '</div><button class="btn primary small" data-act="ghsetup">פרטים</button></div>';
     layers.forEach(function (l) {
       h += '<div class="section-title">שכבה ' + esc(l) + '׳</div><div class="tiles' + (side ? ' tside' : '') + '">';
       by[l].forEach(function (u) {
@@ -6226,6 +6230,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (a === 'syncout') doSyncSend();
     else if (a === 'backupfile') doSyncSend(true);
     else if (a === 'ghconnect') ghConnect();
+    else if (a === 'ghsetup') { openSettings(); setTimeout(function () { var t = document.getElementById('gh-token') || document.getElementById('ghstate'); if (t) { t.scrollIntoView({ block: 'center' }); if (t.focus) t.focus(); } }, 300); }
     else if (a === 'ghnow') { saveNow(); ghSync(true); }
     else if (a === 'ghoff') { if (confirm('לנתק את הסנכרון עם המחשב במכשיר הזה? הנתונים נשארים כאן.')) { ghSetCfg(null); render(); } }
     else if (a === 'cloudnow') { saveNow(); cloudPush(true); cloudPull(true); }
