@@ -1035,8 +1035,17 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .tprev.down{color:#c0392b}
 .tptot .tprev{margin-top:-4px}
 
+.tflags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tflag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;line-height:1.5}
+.termpanel .tflags,.sheet .tflags{margin:0 0 10px}
+.termpanel .tflag,.sheet .tflag{white-space:normal;font-size:12px}
+.tflag.bad{background:#fdecea;color:#c0392b}
+.tflag.warn{background:#fff4d6;color:#8a5a00}
+.tflag.info{background:#eaf3fd;color:#1b5fa8}
+@media (prefers-color-scheme: dark){.tflag.bad{background:#4a1f1b;color:#ff9b8f}.tflag.warn{background:#3a3210;color:#f5d76e}.tflag.info{background:#16324f;color:#8cc4ff}}
+
 </style>
-<script>window.__BUILT_AT="2026-12-12T14:09:27.062Z";</script>
+<script>window.__BUILT_AT="2026-12-12T14:10:06.288Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4575,6 +4584,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var bx = termBox(pp); if (!Object.keys(bx.rows).length && !(bx.tests._meta)) return null; // לא עבדו על התקופה הקודמת
     return { p: pp, t: termTotal(termK(u, x, pp, cache.tests), termRow(pp, x.st.id)) };
   }
+  // סימוני "שים לב" לתלמיד בתקופה
+  function termFlags(k, row) {
+    var f = [], raw = termRaw(k, row), tot = raw === null ? null : round5(raw), n = raw === null ? null : Math.round(raw);
+    if (tot !== null && tot < 55) f.push(['bad', '🔻', 'מתחת ל־55', 'הציון הסופי ' + tot + ' – מתחת לציון עובר']);
+    if (n !== null && n % 10 === 1) f.push(['warn', '±1', 'נקודה מ־' + (n + 4), 'לפני עיגול ' + (Math.round(raw * 10) / 10) + ' – מעוגל ל־' + (n - 1) + '. עוד נקודה אחת (למשל בתלמידאות) תעלה ל־' + (n + 4)]);
+    if (k.n.s >= 2) f.push(['bad', '🏃', 'הבריז ' + k.n.s, 'הבריז מ־' + k.n.s + ' שיעורים']);
+    var miss = k.tl.filter(function (t) { return t.missing; }).map(function (t) { return t.name; });
+    if (miss.length) f.push(['warn', '📝', 'חסר ' + (miss.length === 1 ? 'מבחן' : miss.length + ' מבחנים'), 'לא ניגש ל: ' + miss.join(', ') + ' – כל אחד נחשב 0. אפשר להשלים ולהעלות את הציון']);
+    var attP = k.attS === null ? null : numOr(row.att, k.attS) / TERM_W.att;
+    if (k.tAvg !== null && attP !== null && k.held >= 3) {
+      if (k.tAvg >= 80 && attP < 0.7) f.push(['info', '↕', 'מבחנים גבוהים, נוכחות נמוכה', 'ממוצע מבחנים ' + Math.round(k.tAvg) + ' אבל הגעה והשתתפות ' + Math.round(attP * 100) + '%']);
+      if (k.tAvg < 55 && attP >= 0.9 && miss.length < k.tl.length) f.push(['info', '↕', 'מגיע ומשתתף, מבחנים נמוכים', 'הגעה והשתתפות ' + Math.round(attP * 100) + '% אבל ממוצע מבחנים ' + Math.round(k.tAvg)]);
+    }
+    return f;
+  }
+  function flagsHtml(fl, full) {
+    if (!fl.length) return '';
+    return '<div class="tflags">' + fl.map(function (x) { return '<span class="tflag ' + x[0] + '" title="' + esc(x[3]) + '">' + x[1] + ' ' + esc(full ? x[3] : x[2]) + '</span>'; }).join('') + '</div>';
+  }
   function prevTag(pv, tot, cls) {
     if (!pv || pv.t === null) return '';
     var d = tot === null ? 0 : tot - pv.t;
@@ -4610,7 +4638,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var inp = function (f, val, ph, max, wide) { return termInput(x, f, val, ph, max, wide); };
       var info = function (f, txt) { return '<button class="tinfo" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
       return '<tr data-sid="' + x.st.id + '"' + (view.termSel === x.st.id ? ' class="sel"' : '') + '><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
-        '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div></div></button></td>' +
+        '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div>' + flagsHtml(termFlags(k, row)) + '</div></button></td>' +
         '<td class="tnum"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
         '<td>' + inp('uni', row.uni, k.uniS, TERM_W.uni) + info('uni', 'פירוט') + '</td>' +
         '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
@@ -4641,6 +4669,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var h = '<div class="tphead"><button class="tpnav" data-act="termnav" data-d="-1" ' + (idx ? '' : 'disabled') + ' title="התלמיד הקודם">▲</button>' +
       '<div class="tpname"><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + exTag(x.st) + '</div><div class="tm">' + esc(x.c.name) + ' · ' + (idx + 1) + '/' + ppl.length + ' · ' + esc(periodInfo(p)[1]) + '</div></div>' +
       '<button class="tpnav" data-act="termnav" data-d="1" ' + (idx < ppl.length - 1 ? '' : 'disabled') + ' title="התלמיד הבא">▼</button><button class="tpclose" data-act="termclose" title="סגירה">✕</button></div>';
+    h += flagsHtml(termFlags(k, row), true);
     // משבצות הציון התקופתי – אותן משבצות כמו בטבלה
     h += '<div class="tpgrid">' +
       '<div class="tpbox"><label>שוטפים</label><div class="tpval">' + fmtPts(pr.tests) + '</div><small>ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</small></div>' +
@@ -4693,7 +4722,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var pv = termPrevTotal(u, x, p, {});
     var h = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>' + esc(disp(x.st)) + '<div class="h2sub">' + esc(periodInfo(p)[1]) + ' · ' + esc(u.name) + '</div></h3><button class="icon-btn" data-sact="close">סגירה</button></div>';
     if (f === 'all') {
-      h += '<div class="list tsum">' +
+      h += flagsHtml(termFlags(k, row), true) + '<div class="list tsum">' +
         '<div class="row"><div class="grow">ציונים שוטפים <span class="meta">ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</span></div><b>' + fmtPts(pr.tests) + ' / ' + TERM_W.tests + '</b></div>' +
         '<div class="row"><div class="grow">תלבושת <span class="meta">' + src('uni', k.uniS) + '</span></div><b>' + (pr.uni === null ? '—' : pr.uni) + ' / ' + TERM_W.uni + '</b></div>' +
         '<div class="row"><div class="grow">הגעה והשתתפות <span class="meta">' + src('att', k.attS) + '</span></div><b>' + (pr.att === null ? '—' : pr.att) + ' / ' + TERM_W.att + '</b></div>' +
