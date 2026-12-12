@@ -965,15 +965,32 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .termtbl .tnum small{display:block;font-size:11px;color:var(--muted);white-space:nowrap}
 .tinput{width:58px;padding:8px 4px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:center}
 .tinput::placeholder{color:var(--muted);opacity:.75;font-weight:600}
-.tinput.set{border-color:#2e86de;background:#eaf3fd;color:#1b5fa8}
+.tinput.set{border-color:#27ae60;border-width:2px;background:#eafaf0;color:#1e8449}
+.tinput.sug{border-color:#f1c40f;border-width:2px;background:#fffbe6}
+.tinput.sug::placeholder{color:#8a6d00;opacity:1;font-weight:700}
 .tinput.code{width:84px;font-weight:600}
 .ttot{font-size:18px;font-weight:900}
-@media (prefers-color-scheme: dark){.ttchip.on,.tinput.set{background:#16324f;color:#8cc4ff}}
+@media (prefers-color-scheme: dark){.ttchip.on{background:#16324f;color:#8cc4ff}.tinput.set{background:#123222;color:#7be0a5}.tinput.sug{background:#3a3210}.tinput.sug::placeholder{color:#f5d76e}}
 @media (max-width:600px){.termtbl .tname{min-width:140px}}
 .ghtoken{width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;direction:ltr}
 
+.termper{margin:2px 0 8px}
+.termper button{white-space:nowrap;font-size:14px}
+.termcut{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.termcut input{font:inherit;padding:4px 8px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:inherit}
+.termtbl .tnwrap{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%}
+.tcellbtn{background:none;border:0;padding:4px 6px;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.tcellbtn:active{background:var(--line)}
+.termtbl .tnum b{font-size:18px}
+.ttot .tcellbtn{font-size:18px;font-weight:900}
+.tinfo{display:block;margin:3px auto 0;background:none;border:0;padding:0;font:inherit;font-size:11px;color:#2e86de;text-decoration:underline;cursor:pointer}
+.tmiss{color:#e74c3c}
+.tpts{min-width:64px;text-align:end;font-size:13px;color:var(--muted)}
+.tsum .row b{font-size:16px}
+.ttotrow{background:rgba(46,134,222,.08)}
+
 </style>
-<script>window.__BUILT_AT="2026-12-12T12:00:48.397Z";</script>
+<script>window.__BUILT_AT="2026-12-12T12:09:58.463Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4424,15 +4441,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function isClassGroup(g) { return LAYERS.indexOf(groupParts(g).layer) >= 0 || !!(data.slotMap[g] && data.slotMap[g].length); }
   function curUnitSafe() { try { return curUnit(); } catch (e) { return null; } }
   // ---------- ציון תקופתי ----------
-  // data.term['<שנה>|<מחצית>'] = { rows: { sid: { uni, att, stud, code, u } }, tests: { '<כיתה>': { list: [...], u } } }
-  // משקלים: שוטפים 20 (5 מבחנים × 4), תלבושת 20, הגעה והשתתפות 50, תלמידאות 10
+  // 4 תקופות בשנה; לכל אחת טבלה משלה: data.term['<שנה>|<תקופה>'] = { rows: { sid: { uni, att, stud, code, u } }, tests: { '<כיתה>': { list, u }, _meta: { cut, u } } }
+  // משקלים: שוטפים 20 (מתחלק שווה בין המבחנים שנבחרו; מבחן שלא ניגש = 0), תלבושת 20, הגעה והשתתפות 50, תלמידאות 10
   var TERM_W = { tests: 20, uni: 20, att: 50, stud: 10 }, TERM_NTESTS = 5;
+  var TERM_PERIODS = [['א-ph', 'יום הורים א׳', 'א'], ['א-cert', 'תעודות א׳', 'א'], ['ב-ph', 'יום הורים ב׳', 'ב'], ['ב-cert', 'תעודות ב׳', 'ב']];
   // ניקוד לשיעור בהגעה והשתתפות: נוכח והשתתף 1 · איחור ¾ · לא השתתף ½ · נעדר ½ · הבריז 0
   var TERM_ATT = { a: 0.5, s: 0, lt: 0.75, np: 0.5 };
-  function termKey(sem) { return schoolYear() + '|' + (sem || data.semester); }
-  function termBox(sem) { data.term = data.term || {}; var k = termKey(sem); return (data.term[k] = data.term[k] || { rows: {}, tests: {} }); }
+  function termPeriod() { var p = view.termP || data.termLast || (data.semester + '-ph'); return TERM_PERIODS.some(function (x) { return x[0] === p; }) ? p : data.semester + '-ph'; }
+  function periodInfo(p) { return TERM_PERIODS.filter(function (x) { return x[0] === p; })[0]; }
+  function termSem() { return periodInfo(termPeriod())[2]; }
+  function termBox(p) {
+    p = p || termPeriod(); data.term = data.term || {};
+    var y = schoolYear(), k = y + '|' + p;
+    // מעבר מהגרסה הקודמת (טבלה אחת למחצית) – הנתונים שהוזנו עוברים ליום ההורים של אותה מחצית
+    if (!data.term[k] && /-ph$/.test(p) && data.term[y + '|' + p[0]]) { data.term[k] = data.term[y + '|' + p[0]]; delete data.term[y + '|' + p[0]]; }
+    var bx = data.term[k] = data.term[k] || { rows: {}, tests: {} }; bx.rows = bx.rows || {}; bx.tests = bx.tests || {}; return bx;
+  }
+  function termCut(p) { var m = termBox(p).tests._meta; return (m && m.cut) || ''; }
   function unitKey(u) { return u.g ? 'g:' + u.g : 'c:' + u.id; }
-  function termSem() { return view.termSem || data.semester; }
   function withSem(sem, fn) { var keep = data.semester; data.semester = sem; try { return fn(); } finally { data.semester = keep; } }
   // מבחנים בכיתה עם ממוצע כיתתי (רק מבחנים שיש בהם תוצאות)
   function termTestStats(u, sem) {
@@ -4446,77 +4472,132 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }).filter(function (t) { return t.n > 0; });
     });
   }
-  function termTests(u, sem, stats) {
-    var sel = termBox(sem).tests[unitKey(u)];
+  function termTests(u, p, stats) {
+    var sel = termBox(p).tests[unitKey(u)];
     if (sel && sel.list) return { list: sel.list.filter(function (n) { return stats.some(function (t) { return t.name === n; }); }), auto: false };
     // ברירת מחדל: 5 המבחנים עם הממוצע הכיתתי הגבוה ביותר – הכי טוב לתלמידים
     return { list: stats.slice().sort(function (a, b) { return b.avg - a.avg; }).slice(0, TERM_NTESTS).map(function (t) { return t.name; }), auto: true };
   }
-  function termCalc(u, x, sem, tests) {
+  function termCalc(u, x, p, tests) {
+    var sem = periodInfo(p)[2], cut = termCut(p);
     return withSem(sem, function () {
-      var cc = {}, gs = [];
-      tests.forEach(function (tn) { var v = R(x.st)[tn]; if (isEmpty(v)) return; var g = Engine.evaluate(data, x.c, x.st, tn, cc).grade; if (g !== null && g !== undefined) gs.push(g); });
-      var r = semRange(sem), today = todayStr(), held = 0, present = 0, nu = 0, pts = 0, n = { a: 0, s: 0, lt: 0, np: 0 };
-      unitLessons(u).forEach(function (L) {
-        if (L.cancelled || L.date < r[0] || L.date > r[1] || L.date > today || Lcids(L).indexOf(x.c.id) < 0 || skipsLesson(x.st, L)) return;
-        var m = markOf(L, x.st.id); held++;
-        if (m.a !== 'p') { n[m.a] = (n[m.a] || 0) + 1; pts += TERM_ATT[m.a] || 0; return; }
-        present++; if (m.nu) nu++;
-        var sc = 1; if (m.lt) { n.lt++; sc = Math.min(sc, TERM_ATT.lt); } if (m.np) { n.np++; sc = Math.min(sc, TERM_ATT.np); }
-        pts += sc;
+      var cc = {}, tl = [], sum = 0;
+      tests.forEach(function (tn) {
+        var v = R(x.st)[tn], ev = isEmpty(v) ? null : Engine.evaluate(data, x.c, x.st, tn, cc);
+        var g = ev && ev.grade !== null && ev.grade !== undefined ? ev.grade : 0;
+        tl.push({ name: tn, raw: isEmpty(v) || (ev && ev.notTested) ? null : v, grade: g, missing: !ev || ev.grade === null || ev.grade === undefined || ev.notTested });
+        sum += g;
       });
-      var tAvg = gs.length ? gs.reduce(function (a, v) { return a + v; }, 0) / gs.length : null;
+      var r = semRange(sem), until = cut && cut < todayStr() ? cut : todayStr(), held = 0, present = 0, nu = 0, pts = 0, n = { a: 0, s: 0, lt: 0, np: 0 }, ll = [];
+      unitLessons(u).forEach(function (L) {
+        if (L.cancelled || L.date < r[0] || L.date > r[1] || L.date > until || Lcids(L).indexOf(x.c.id) < 0 || skipsLesson(x.st, L)) return;
+        var m = markOf(L, x.st.id), sc; held++;
+        if (m.a !== 'p') { n[m.a] = (n[m.a] || 0) + 1; sc = TERM_ATT[m.a] || 0; }
+        else {
+          present++; if (m.nu) nu++;
+          sc = 1; if (m.lt) { n.lt++; sc = Math.min(sc, TERM_ATT.lt); } if (m.np) { n.np++; sc = Math.min(sc, TERM_ATT.np); }
+        }
+        pts += sc; ll.push({ L: L, m: m, sc: sc });
+      });
+      var tAvg = tests.length ? sum / tests.length : null;
       return {
-        gs: gs, tAvg: tAvg, tPts: tAvg === null ? null : Math.round(tAvg * TERM_W.tests) / 100,
-        held: held, present: present, nu: nu, n: n,
+        tl: tl, tAvg: tAvg, tPts: tAvg === null ? null : Math.round(tAvg * TERM_W.tests) / 100, nMiss: tl.filter(function (t) { return t.missing; }).length,
+        held: held, present: present, nu: nu, n: n, ll: ll, until: until,
         uniS: present ? Math.round(TERM_W.uni * (1 - nu / present)) : null,
         attS: held ? Math.round(TERM_W.att * pts / held) : null
       };
     });
   }
-  function termRow(sem, sid) { var b = termBox(sem); return b.rows[sid] || {}; }
+  function termRow(p, sid) { return termBox(p).rows[sid] || {}; }
   function numOr(v, d) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? d : Number(v); }
-  function termTotal(k, row) {
-    var parts = [k.tPts, numOr(row.uni, k.uniS), numOr(row.att, k.attS), numOr(row.stud, null)];
+  function termParts(k, row) { return { tests: k.tPts, uni: numOr(row.uni, k.uniS), att: numOr(row.att, k.attS), stud: numOr(row.stud, null) }; }
+  // עיגול לכפולות של 5: כלפי מעלה (82 → 85), חוץ מספרת אחדות 1 שמעוגלת למטה (81 → 80)
+  function round5(v) { var n = Math.round(v), d = ((n % 5) + 5) % 5; if (!d) return n; return n % 10 === 1 ? n - 1 : n + (5 - d); }
+  function termRaw(k, row) {
+    var pr = termParts(k, row), parts = [pr.tests, pr.uni, pr.att, pr.stud];
     if (parts.every(function (v) { return v === null; })) return null;
-    return Math.round(parts.reduce(function (a, v) { return a + (v || 0); }, 0));
+    return parts.reduce(function (a, v) { return a + (v || 0); }, 0);
   }
+  function termTotal(k, row) { var r = termRaw(k, row); return r === null ? null : round5(r); }
   function termHtml(u) {
-    var sem = termSem(), stats = termTestStats(u, sem), tsel = termTests(u, sem, stats), ppl = unitStudents(u);
-    var h = '<div class="termbar"><div class="seg termsem">' + ['א', 'ב'].map(function (x) { return '<button class="' + (sem === x ? 'on' : '') + '" data-act="termsem" data-s="' + x + '">' + SEM[x] + '</button>'; }).join('') + '</div>' +
-      '<span class="termyear">שנה"ל ' + schoolYear() + '–' + String(schoolYear() + 1).slice(2) + '</span></div>';
-    h += '<div class="section-title">ציונים שוטפים · ' + TERM_W.tests + '% (' + TERM_NTESTS + ' מבחנים × ' + (TERM_W.tests / TERM_NTESTS) + ')</div>';
+    var p = termPeriod(), sem = periodInfo(p)[2], stats = termTestStats(u, sem), tsel = termTests(u, p, stats), ppl = unitStudents(u), cut = termCut(p);
+    var h = '<div class="seg termper">' + TERM_PERIODS.map(function (x) { return '<button class="' + (p === x[0] ? 'on' : '') + '" data-act="termper" data-p="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="termbar"><span class="termyear">שנה"ל ' + schoolYear() + '–' + String(schoolYear() + 1).slice(2) + ' · ' + SEM[sem] + '</span>' +
+      '<label class="termcut">נוכחות עד: <input type="date" id="term-cut" value="' + esc(cut) + '"></label>' + (cut ? '' : '<span class="termyear">(עד היום)</span>') + '</div>';
+    var nT = tsel.list.length, per = nT ? Math.round(TERM_W.tests / nT * 10) / 10 : 0;
+    h += '<div class="section-title">ציונים שוטפים · ' + TERM_W.tests + '%' + (nT ? ' (' + nT + ' מבחנים × ' + per + ')' : '') + '</div>';
     h += stats.length ? '<div class="termtests">' + stats.map(function (t) {
       var on = tsel.list.indexOf(t.name) >= 0;
       return '<button class="ttchip' + (on ? ' on' : '') + '" data-act="termtest" data-t="' + esc(t.name) + '">' + (on ? '✓ ' : '') + esc(t.name) + ' <small>' + Math.round(t.avg) + '</small></button>';
-    }).join('') + '</div><div class="sub" style="margin:2px 4px 0">' + (tsel.auto ? 'נבחרו אוטומטית ' + tsel.list.length + ' המבחנים עם הממוצע הכיתתי הגבוה ביותר. לחיצה על מבחן מוסיפה/מורידה אותו.' : 'בחירה ידנית · <button class="linkbtn" data-act="termauto">חזרה לבחירה אוטומטית</button>') +
-      (tsel.list.length !== TERM_NTESTS ? ' <b>נבחרו ' + tsel.list.length + ' מבחנים (הממוצע שלהם = ' + TERM_W.tests + '%)</b>' : '') + '</div>'
+    }).join('') + '</div><div class="sub" style="margin:2px 4px 0">' + (tsel.auto ? 'נבחרו אוטומטית ' + nT + ' המבחנים עם הממוצע הכיתתי הגבוה ביותר. לחיצה על מבחן מוסיפה/מורידה אותו.' : 'בחירה ידנית · <button class="linkbtn" data-act="termauto">חזרה לבחירה אוטומטית</button>') +
+      ' מבחן שתלמיד לא ניגש אליו נחשב 0.</div>'
       : '<div class="sub" style="margin:0 4px">אין עדיין תוצאות מבחנים במחצית הזאת</div>';
     var rows = ppl.map(function (x, i) {
-      var k = termCalc(u, x, sem, tsel.list), row = termRow(sem, x.st.id), tot = termTotal(k, row);
-      var meta = k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.n.lt ? ' · איחור ' + k.n.lt : '') + (k.n.np ? ' · לא השתתף ' + k.n.np : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים';
+      var k = termCalc(u, x, p, tsel.list), row = termRow(p, x.st.id), tot = termTotal(k, row);
       var inp = function (f, val, ph, max, wide) {
-        return '<input class="tinput' + (wide ? ' code' : '') + (val !== undefined && val !== '' && val !== null ? ' set' : '') + '" data-f="' + f + '" data-sid="' + x.st.id + '" data-cid="' + x.c.id + '"' +
+        var has = val !== undefined && val !== '' && val !== null, sug = !has && ph !== '' && ph !== null && ph !== undefined && !wide;
+        return '<input class="tinput' + (wide ? ' code' : '') + (has ? ' set' : sug ? ' sug' : '') + '" data-f="' + f + '" data-sid="' + x.st.id + '" data-cid="' + x.c.id + '"' +
           (wide ? ' autocomplete="off"' : ' inputmode="decimal" autocomplete="off"') + ' enterkeyhint="next" value="' + (val === undefined || val === null ? '' : esc(String(val))) + '" placeholder="' + (ph === null || ph === undefined ? '' : ph) + '"' + (max ? ' data-max="' + max + '"' : '') + '>';
       };
-      return '<tr data-sid="' + x.st.id + '"><td class="tname"><div class="tnwrap"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div><div class="tm">' + meta + '</div></div></div></td>' +
-        '<td class="tnum">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + fmtPts(k.tPts) + '</b><small>ממוצע ' + Math.round(k.tAvg) + ' · ' + k.gs.length + '/' + tsel.list.length + '</small>') + '</td>' +
-        '<td>' + inp('uni', row.uni, k.uniS, TERM_W.uni) + '</td>' +
-        '<td>' + inp('att', row.att, k.attS, TERM_W.att) + '</td>' +
+      var info = function (f, txt) { return '<button class="tinfo" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
+      return '<tr data-sid="' + x.st.id + '"><td class="tname"><button class="tnwrap" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
+        '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div></div></button></td>' +
+        '<td class="tnum"><button class="tcellbtn" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
+        '<td>' + inp('uni', row.uni, k.uniS, TERM_W.uni) + info('uni', 'פירוט') + '</td>' +
+        '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
         '<td>' + inp('stud', row.stud, '', TERM_W.stud) + '</td>' +
-        '<td class="ttot" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</td>' +
+        '<td class="ttot"><button class="tcellbtn" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button></td>' +
         '<td>' + inp('code', row.code, 'קוד', 0, true) + '</td></tr>';
     }).join('');
-    h += '<div class="section-title">טבלת ציון תקופתי · ' + SEM[sem] + '</div>' +
-      '<div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>' + TERM_W.tests + '</small></th><th>תלבושת<small>' + TERM_W.uni + '</small></th><th>הגעה והשתתפות<small>' + TERM_W.att + '</small></th><th>תלמידאות<small>' + TERM_W.stud + '</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="sub" style="margin:8px 4px">המספר האפור בתלבושת ובהגעה הוא ההצעה שלי לפי הנוכחות במחצית; הקלדה במשבצת מחליפה אותו, ומחיקה מחזירה את ההצעה. ' +
+    h += '<div class="section-title">' + periodInfo(p)[1] + '</div>' +
+      '<div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>ממוצע · ' + TERM_W.tests + ' נק׳</small></th><th>תלבושת<small>' + TERM_W.uni + '</small></th><th>הגעה והשתתפות<small>' + TERM_W.att + '</small></th><th>תלמידאות<small>' + TERM_W.stud + '</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="sub" style="margin:8px 4px">מסגרת צהובה = ציון שחישבתי לפי הנוכחות; מסגרת ירוקה = ציון שהזנת (הקלדה מחליפה את ההצעה, מחיקה מחזירה אותה). הסה״כ מעוגל לכפולה של 5 – כלפי מעלה, ובספרת אחדות 1 כלפי מטה. לחיצה על שם, על השוטפים, על "פירוט" או על הסה״כ פותחת את הפירוט המלא. ' +
       'תלבושת = ' + TERM_W.uni + ' × (1 − שיעורים בלי תלבושת ÷ שיעורים שהגיע). הגעה והשתתפות = ' + TERM_W.att + ' × ממוצע לשיעור: נוכח והשתתף 1, איחור ¾, לא השתתף ½, נעדר ½, הבריז 0. ' +
       'שיעורים שבהם התלמיד מסומן "לא משתתף קבוע" לא נספרים.</div>';
     return h;
   }
   function fmtPts(v) { return v === null ? '—' : String(Math.round(v * 10) / 10); }
+  var MARK_TXT = { p: 'נוכח', a: 'נעדר', s: 'הבריז' };
+  function openTermDetail(sid, f) {
+    var u = unitOf(view); if (!u) return;
+    var p = termPeriod(), x = unitStudents(u).filter(function (q) { return q.st.id === sid; })[0]; if (!x) return;
+    var stats = termTestStats(u, periodInfo(p)[2]), tests = termTests(u, p, stats).list, k = termCalc(u, x, p, tests), row = termRow(p, sid), pr = termParts(k, row), tot = termTotal(k, row);
+    var src = function (fld, sug) { return row[fld] !== undefined && row[fld] !== '' ? 'הוזן ידנית (הצעה: ' + (sug === null ? '—' : sug) + ')' : 'לפי ההצעה'; };
+    var h = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>' + esc(disp(x.st)) + '<div class="h2sub">' + esc(periodInfo(p)[1]) + ' · ' + esc(u.name) + '</div></h3><button class="icon-btn" data-sact="close">סגירה</button></div>';
+    if (f === 'all') {
+      h += '<div class="list tsum">' +
+        '<div class="row"><div class="grow">ציונים שוטפים <span class="meta">ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</span></div><b>' + fmtPts(pr.tests) + ' / ' + TERM_W.tests + '</b></div>' +
+        '<div class="row"><div class="grow">תלבושת <span class="meta">' + src('uni', k.uniS) + '</span></div><b>' + (pr.uni === null ? '—' : pr.uni) + ' / ' + TERM_W.uni + '</b></div>' +
+        '<div class="row"><div class="grow">הגעה והשתתפות <span class="meta">' + src('att', k.attS) + '</span></div><b>' + (pr.att === null ? '—' : pr.att) + ' / ' + TERM_W.att + '</b></div>' +
+        '<div class="row"><div class="grow">תלמידאות</div><b>' + (pr.stud === null ? 'לא הוזן' : pr.stud) + ' / ' + TERM_W.stud + '</b></div>' +
+        '<div class="row ttotrow"><div class="grow"><b>סה״כ</b> <span class="meta">' + (tot === null ? '' : 'לפני עיגול ' + Math.round(termRaw(k, row) * 10) / 10) + (row.code ? ' · קוד הערה ' + esc(row.code) : '') + '</span></div><b>' + (tot === null ? '—' : tot) + '</b></div></div>';
+    }
+    if (f === 'all' || f === 'tests') {
+      var per = tests.length ? TERM_W.tests / tests.length : 0;
+      h += '<div class="section-title">ציונים שוטפים · ' + tests.length + ' מבחנים × ' + (Math.round(per * 10) / 10) + ' נק׳</div><div class="list">' + (k.tl.length ? k.tl.map(function (t) {
+        return '<div class="row"><div class="grow"><div class="title">' + esc(t.name) + '</div><div class="meta">' + (t.missing ? '<span class="tmiss">לא ניגש – נחשב 0</span>' : 'תוצאה ' + esc(fmt(t.raw))) + '</div></div>' +
+          (t.missing ? '<b class="tmiss">0</b>' : gradeHtml(t.grade)) + '<span class="tpts">' + (Math.round(t.grade * per) / 100) + ' נק׳</span></div>';
+      }).join('') + '<div class="row"><div class="grow"><b>ממוצע</b></div><b>' + (k.tAvg === null ? '—' : Math.round(k.tAvg * 10) / 10) + '</b><span class="tpts"><b>' + fmtPts(k.tPts) + ' נק׳</b></span></div>' : '<div class="row"><div class="grow meta">לא נבחרו מבחנים</div></div>') + '</div>';
+    }
+    if (f === 'all' || f === 'uni') {
+      var nuL = k.ll.filter(function (e) { return e.m.a === 'p' && e.m.nu; });
+      h += '<div class="section-title">תלבושת · הצעה ' + (k.uniS === null ? '—' : k.uniS) + ' / ' + TERM_W.uni + '</div><div class="sub" style="margin:0 4px 6px">הגיע ל־' + k.present + ' שיעורים, מתוכם ' + k.nu + ' בלי תלבושת' + (k.present ? ' → ' + TERM_W.uni + ' × (1 − ' + k.nu + '/' + k.present + ')' : '') + '</div>' +
+        (nuL.length ? '<div class="list">' + nuL.map(function (e) { return '<div class="row"><div class="grow">' + fmtDate(e.L.date, true) + '</div><span class="atag">👕 בלי תלבושת</span></div>'; }).join('') + '</div>' : '');
+    }
+    if (f === 'all' || f === 'att') {
+      var ev = k.ll.filter(function (e) { return e.sc < 1; });
+      h += '<div class="section-title">הגעה והשתתפות · הצעה ' + (k.attS === null ? '—' : k.attS) + ' / ' + TERM_W.att + '</div><div class="sub" style="margin:0 4px 6px">' + k.held + ' שיעורים עד ' + fmtDate(k.until) + ' · ' + (k.held - ev.length) + ' מלאים' +
+        (k.held ? ' → ' + TERM_W.att + ' × ' + (Math.round(k.ll.reduce(function (a, e) { return a + e.sc; }, 0) * 100) / 100) + '/' + k.held : '') + '</div>' +
+        (ev.length ? '<div class="list">' + ev.map(function (e) {
+          var t = e.m.a !== 'p' ? MARK_TXT[e.m.a] : [e.m.lt ? 'איחור' : '', e.m.np ? 'לא השתתף' : ''].filter(Boolean).join(' + ');
+          return '<div class="row"><div class="grow">' + fmtDate(e.L.date, true) + '</div><span class="atag">' + esc(t) + '</span><span class="tpts">' + e.sc + '</span></div>';
+        }).join('') + '</div>' : '<div class="sub" style="margin:0 4px">כל השיעורים מלאים 👏</div>');
+    }
+    $sheet.innerHTML = h + '</div>'; $sheet.classList.remove('hidden');
+    $sheet.onclick = function (e) { if (e.target === $sheet || e.target.closest('[data-sact=close]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; } };
+  }
   function termSave(inp) {
-    var f = inp.getAttribute('data-f'), sid = inp.getAttribute('data-sid'), sem = termSem(), b = termBox(sem);
+    var f = inp.getAttribute('data-f'), sid = inp.getAttribute('data-sid'), b = termBox();
     var raw = inp.value.trim(), row = b.rows[sid] = b.rows[sid] || {};
     if (f !== 'code' && raw !== '') {
       var v = Number(raw.replace(',', '.')), max = Number(inp.getAttribute('data-max'));
@@ -4525,21 +4606,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     if (raw === '') delete row[f]; else row[f] = raw;
     row.u = Date.now(); attTouch();
-    inp.classList.toggle('set', raw !== '');
+    inp.classList.toggle('set', raw !== ''); inp.classList.toggle('sug', raw === '' && !!inp.getAttribute('placeholder') && f !== 'code' && f !== 'stud');
     // עדכון הסיכום בשורה בלי לצייר מחדש (כדי לא לאבד את הפוקוס)
-    var u = unitOf(view), x = u && unitStudents(u).filter(function (p) { return p.st.id === sid; })[0], cell = document.querySelector('[data-tot="' + sid + '"]');
-    if (x && cell) { var stats = termTestStats(u, sem), k = termCalc(u, x, sem, termTests(u, sem, stats).list), t = termTotal(k, row); cell.textContent = t === null ? '—' : t; }
+    var u = unitOf(view), x = u && unitStudents(u).filter(function (q) { return q.st.id === sid; })[0], cell = document.querySelector('[data-tot="' + sid + '"]');
+    if (x && cell) { var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), k = termCalc(u, x, p, termTests(u, p, stats).list), t = termTotal(k, row); cell.textContent = t === null ? '—' : t; }
   }
-  document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('tinput')) termSave(e.target); });
+  document.addEventListener('change', function (e) {
+    if (e.target.classList && e.target.classList.contains('tinput')) termSave(e.target);
+    if (e.target.id === 'term-cut') { termBox().tests._meta = { cut: e.target.value || '', u: Date.now() }; attTouch(); render(); }
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('tinput')) return;
     e.preventDefault(); var f = e.target.getAttribute('data-f'), all = Array.from(document.querySelectorAll('.tinput[data-f="' + f + '"]')), i = all.indexOf(e.target);
     if (all[i + 1]) all[i + 1].focus(); else e.target.blur();
   });
   function termToggleTest(tn) {
-    var u = unitOf(view); if (!u) return; var sem = termSem(), stats = termTestStats(u, sem), cur = termTests(u, sem, stats).list.slice(), i = cur.indexOf(tn);
+    var u = unitOf(view); if (!u) return; var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), cur = termTests(u, p, stats).list.slice(), i = cur.indexOf(tn);
     if (i >= 0) cur.splice(i, 1); else cur.push(tn);
-    termBox(sem).tests[unitKey(u)] = { list: cur, u: Date.now() }; attTouch(); render();
+    termBox(p).tests[unitKey(u)] = { list: cur, u: Date.now() }; attTouch(); render();
   }
   function renderUnit() {
     var u = unitOf(view); if (!u) { view = { name: 'home' }; return render(); }
@@ -5631,9 +5715,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (a === 'sem') { withPending(function () { semSwitchTo(b.getAttribute('data-sem')); }); }
     else if (a === 'filter') openFilter(cls(view.id));
     else if (a === 'archive') openArchive(cls(view.id));
-    else if (a === 'termsem') { view.termSem = b.getAttribute('data-s'); render(); }
+    else if (a === 'termper') { view.termP = b.getAttribute('data-p'); data.termLast = view.termP; render(); }
+    else if (a === 'termdet') openTermDetail(b.getAttribute('data-sid'), b.getAttribute('data-f'));
     else if (a === 'termtest') termToggleTest(b.getAttribute('data-t'));
-    else if (a === 'termauto') { var tu = unitOf(view); if (tu) { termBox(termSem()).tests[unitKey(tu)] = { list: null, u: Date.now() }; attTouch(); render(); } }
+    else if (a === 'termauto') { var tu = unitOf(view); if (tu) { termBox().tests[unitKey(tu)] = { list: null, u: Date.now() }; attTouch(); render(); } }
     else if (a === 'mgtoggle') { var gt = b.getAttribute('data-t'); view.gclosed = view.gclosed || {}; if (view.gclosed[gt]) delete view.gclosed[gt]; else view.gclosed[gt] = 1; refreshRows(); }
     else if (a === 'clearfilter') withPending(function () { view.missing = null; view.frozen = null, view.frozenG = null; render(); });
     else if (a === 'home') withPending(function () { goBack(function () { view = { name: 'home' }; }); });
