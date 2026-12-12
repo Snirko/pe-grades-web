@@ -1085,8 +1085,16 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .tsugl i{font-style:normal;opacity:.7}
 @media (prefers-color-scheme: dark){.tsug,.tsugl{background:#3a3210;color:#f5d76e}}
 
+.cpsearch{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+.cpcat{font-weight:800}
+.cpick{gap:12px;align-items:flex-start;text-align:start}
+.cpick .ccode{min-width:42px;text-align:center;font-size:15px;padding:3px 0;border-radius:8px;background:var(--bg)}
+.cpick.on{background:#eafaf0}
+.cpick.on .ccode{background:#27ae60;color:#fff}
+@media (prefers-color-scheme: dark){.cpick.on{background:#123222}}
+
 </style>
-<script>window.__BUILT_AT="2026-12-12T20:58:02.142Z";</script>
+<script>window.__BUILT_AT="2026-12-12T21:10:55.348Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4640,42 +4648,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     attTouch(); render(); toast('הציונים של ' + u.name + ' ב' + periodInfo(p)[1] + ' ננעלו');
   }
   // בנק ההערות של בית הספר (ברירת מחדל עד שמעדכנים בחלון "בנק הערות")
+  // בנק ההערות של בית הספר לחינוך גופני, לפי קטגוריות (נבחרו מטבלת הערות המעקב, 12.12.2026)
+  var BANK_CATS = ["חינוך גופני", "חיוביות", "השתתפות ומאמץ", "נוכחות ואיחורים", "התנהגות ויחס", "מקרים מיוחדים"];
   var DEFAULT_BANK = [
-    { code: '40', text: 'הנך מצטיין בחינוך גופני!' },
-    { code: '41', text: 'פטור מחינוך גופני' },
-    { code: '45', text: 'עליך לשתף פעולה עם חבריך בשיעור חינוך גופני' },
-    { code: '46', text: 'עליך להיות פעיל ולגלות מוטיבציה בשיעורי חינוך גופני' },
-    // נבחרו מטבלת הערות המעקב של בית הספר (12.12.2026)
-    { code: '23', text: 'התקדמת יפה במהלך המחצית.' },
-    { code: '25', text: 'לאחרונה חל שיפור ביחסך למקצוע.' },
-    { code: '27', text: 'השתתפותך הפעילה בשיעורים תורמת ללמידה בכיתה.' },
-    { code: '29', text: 'הנך משקיע מאמצים בעבודתך ומתקדם.' },
-    { code: '221', text: 'חל שיפור בנוכחותך הסדירה בשעורים' },
-    { code: '222', text: 'הנך משתדל ומשקיע מאמצים למרות הקשיים' },
-    { code: '224', text: 'ניכרת התמדה ורצינות בעבודתך' },
-    { code: '225', text: 'הינך מקפיד להגיע לשיעורים' },
-    { code: '230', text: 'אתה מגלה יוזמה ואחריות אישית' },
-    { code: '311', text: 'היעדרויותיך פוגעות בהישגיך' },
-    { code: '313', text: 'אין אפשרות להעריך הישגיך עקב היעדרויותיך הרבות' },
-    { code: '315', text: 'שיפרת הישגיך, יש מקום לשיפור נוסף' },
-    { code: '320', text: 'עליך להשתתף בשיעורים באופן פעיל' },
-    { code: '322', text: 'עליך להקפיד להגיע בזמן לשעורים' },
-    { code: '323', text: 'עליך להימנע משימוש מרצונך בטלפון נייד בשיעור' },
-    { code: '325', text: 'עליך להגביר מאמצים ולגלות התמדה' },
-    { code: '326', text: 'אינך ממצה את יכולותיך' },
-    { code: '329', text: 'עליך לגלות עניין ומעורבות במהלך השיעור' },
-    { code: '335', text: 'אינך מקפיד להגיע לשיעורים' },
-    { code: '342', text: 'אינך מדבר בכבוד לזולת' },
-    { code: '343', text: 'עליך לשפר יחסך לחבריך ולצוות החינוכי' },
-    { code: '344', text: 'עליך לשפר יחסך לחבריך' },
-    { code: '716', text: 'השתתפותך באימונים תורמת לרוח גבית של הקבוצה. המשך כך.' },
-    { code: '717', text: 'התנהגותך באימונים טעונה שיפור מבחינה חברתית. מצופה ממך שינוי חיובי.' },
-    { code: '725', text: 'ניכרת הקשבה מיטבית והתנהגות מכבדת אך חסרה השתתפות פעילה.' },
-    { code: '726', text: 'עליך לגייס כוחות להשתתפות פעילה במשימות השיעור.' }
+    { code: '40', text: 'הנך מצטיין בחינוך גופני!', cat: 'חינוך גופני' },
+    { code: '41', text: 'פטור מחינוך גופני', cat: 'חינוך גופני' },
+    { code: '42', text: 'עליך לשים דגש על מרכיבי הכושר הגופני', cat: 'חינוך גופני' },
+    { code: '43', text: 'עליך להגיע עם תלבושת ספורט מלאה באופן קבוע', cat: 'חינוך גופני' },
+    { code: '44', text: 'עליך לשפר את יכולתך בשיעורי החינוך הגופני', cat: 'חינוך גופני' },
+    { code: '45', text: 'עליך לשתף פעולה עם חבריך בשיעור חינוך גופני', cat: 'חינוך גופני' },
+    { code: '46', text: 'עליך להיות פעיל ולגלות מוטיבציה בשיעורי חינוך גופני', cat: 'חינוך גופני' },
+    { code: '23', text: 'התקדמת יפה במהלך המחצית.', cat: 'חיוביות' },
+    { code: '25', text: 'לאחרונה חל שיפור ביחסך למקצוע.', cat: 'חיוביות' },
+    { code: '27', text: 'השתתפותך הפעילה בשיעורים תורמת ללמידה בכיתה.', cat: 'חיוביות' },
+    { code: '29', text: 'הנך משקיע מאמצים בעבודתך ומתקדם.', cat: 'חיוביות' },
+    { code: '221', text: 'חל שיפור בנוכחותך הסדירה בשעורים', cat: 'חיוביות' },
+    { code: '222', text: 'הנך משתדל ומשקיע מאמצים למרות הקשיים', cat: 'חיוביות' },
+    { code: '224', text: 'ניכרת התמדה ורצינות בעבודתך', cat: 'חיוביות' },
+    { code: '225', text: 'הינך מקפיד להגיע לשיעורים', cat: 'חיוביות' },
+    { code: '230', text: 'אתה מגלה יוזמה ואחריות אישית', cat: 'חיוביות' },
+    { code: '716', text: 'השתתפותך באימונים תורמת לרוח גבית של הקבוצה. המשך כך.', cat: 'חיוביות' },
+    { code: '315', text: 'שיפרת הישגיך, יש מקום לשיפור נוסף', cat: 'השתתפות ומאמץ' },
+    { code: '320', text: 'עליך להשתתף בשיעורים באופן פעיל', cat: 'השתתפות ומאמץ' },
+    { code: '325', text: 'עליך להגביר מאמצים ולגלות התמדה', cat: 'השתתפות ומאמץ' },
+    { code: '326', text: 'אינך ממצה את יכולותיך', cat: 'השתתפות ומאמץ' },
+    { code: '329', text: 'עליך לגלות עניין ומעורבות במהלך השיעור', cat: 'השתתפות ומאמץ' },
+    { code: '725', text: 'ניכרת הקשבה מיטבית והתנהגות מכבדת אך חסרה השתתפות פעילה.', cat: 'השתתפות ומאמץ' },
+    { code: '726', text: 'עליך לגייס כוחות להשתתפות פעילה במשימות השיעור.', cat: 'השתתפות ומאמץ' },
+    { code: '311', text: 'היעדרויותיך פוגעות בהישגיך', cat: 'נוכחות ואיחורים' },
+    { code: '322', text: 'עליך להקפיד להגיע בזמן לשעורים', cat: 'נוכחות ואיחורים' },
+    { code: '335', text: 'אינך מקפיד להגיע לשיעורים', cat: 'נוכחות ואיחורים' },
+    { code: '323', text: 'עליך להימנע משימוש מרצונך בטלפון נייד בשיעור', cat: 'התנהגות ויחס' },
+    { code: '342', text: 'אינך מדבר בכבוד לזולת', cat: 'התנהגות ויחס' },
+    { code: '343', text: 'עליך לשפר יחסך לחבריך ולצוות החינוכי', cat: 'התנהגות ויחס' },
+    { code: '344', text: 'עליך לשפר יחסך לחבריך', cat: 'התנהגות ויחס' },
+    { code: '717', text: 'התנהגותך באימונים טעונה שיפור מבחינה חברתית. מצופה ממך שינוי חיובי.', cat: 'התנהגות ויחס' },
+    { code: '313', text: 'אין אפשרות להעריך הישגיך עקב היעדרויותיך הרבות', cat: 'מקרים מיוחדים' }
   ];
+
   // הבנק = הקודים של בית הספר + מה שנוסף בחלון "בנק הערות" (קוד שהוגדר שם גובר)
   function bankList() {
-    var own = data.commentBank || [], out = own.slice();
+    var own = (data.commentBank || []).map(function (o) { var d = DEFAULT_BANK.filter(function (b) { return b.code === String(o.code); })[0]; return { code: String(o.code), text: o.text, cat: o.cat || (d && d.cat) || 'ההערות שלי' }; }), out = own.slice();
     DEFAULT_BANK.forEach(function (b) { if (!own.some(function (o) { return String(o.code) === b.code; })) out.push(b); });
     return out.sort(function (a, b) { return String(a.code).localeCompare(String(b.code), 'he', { numeric: true }); });
   }
@@ -4701,6 +4714,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (k.n.np >= 2) { add('320', 'לא השתתף ב־' + k.n.np + ' שיעורים'); add('46', 'לא השתתף ב־' + k.n.np + ' שיעורים'); }
     else if (k.held >= 4 && active < 0.7) add('46', 'השתתפות נמוכה');
     if (k.n.lt >= 2) add('322', 'איחר ל־' + k.n.lt + ' שיעורים');
+    if (k.nu >= 2) add('43', 'הגיע בלי תלבושת ל־' + k.nu + ' שיעורים');
+    if (k.tAvg !== null && k.tAvg < 60 && !(k.held >= 4 && active >= 0.9)) add('44', 'ממוצע מבחנים ' + Math.round(k.tAvg));
     if (tot !== null && tot >= 95 && !ex) add('40', 'ציון ' + tot);
     if (improved >= 2) add('23', 'השתפר ב־' + improved + ' מבחנים');
     if (k.tAvg !== null && k.tAvg < 60 && k.held >= 4 && active >= 0.9) add('222', 'מגיע ומשתתף, מבחנים נמוכים');
@@ -4718,7 +4733,39 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return b ? b.text : '';
   }
   function bankDatalist() {
-    return '<datalist id="cbank">' + bankList().map(function (b) { return '<option value="' + esc(b.code) + '">' + esc(b.code + ' – ' + b.text) + '</option>'; }).join('') + '</datalist>';
+    return '<datalist id="cbank">' + bankList().map(function (b) { return '<option value="' + esc(b.code) + '">' + esc(b.text + ' · ' + b.cat) + '</option>'; }).join('') + '</datalist>';
+  }
+  // בחירת קוד הערה מתוך הבנק, לפי קטגוריות + חיפוש
+  function openCodePicker(sid) {
+    var u = unitOf(view), x = u && unitStudents(u).filter(function (q) { return q.st.id === sid; })[0]; if (!x) return;
+    var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), k = termK(u, x, p, termTests(u, p, stats).list), row = termRow(p, sid), cur = row.code || k.codeS || '';
+    var sug = termSuggestCodes(k, x, termTotal(k, row)), list = bankList(), cats = [];
+    list.forEach(function (b) { if (cats.indexOf(b.cat) < 0) cats.push(b.cat); });
+    cats.sort(function (a, b) { var ia = BANK_CATS.indexOf(a), ib = BANK_CATS.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    var item = function (b, why) { return '<button class="row cpick' + (String(cur) === String(b.code) ? ' on' : '') + '" data-sact="pick" data-code="' + esc(b.code) + '" data-q="' + esc((b.code + ' ' + b.text).toLowerCase()) + '"><b class="ccode">' + esc(b.code) + '</b><div class="grow"><div>' + esc(b.text) + '</div>' + (why ? '<div class="meta">' + esc(why) + '</div>' : '') + '</div></button>'; };
+    var h = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>קוד הערה<div class="h2sub">' + esc(disp(x.st)) + '</div></h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
+      '<input id="cp-q" class="cpsearch" placeholder="חיפוש לפי מילה או קוד…" autocomplete="off">' +
+      (cur ? '<button class="btn small secondary" data-sact="clear" style="margin:8px 0">מחיקת הקוד (' + esc(cur) + ')</button>' : '');
+    if (sug.length) h += '<div class="section-title cpcat">מוצעות לתלמיד הזה</div><div class="list">' + sug.map(function (c) { return item(c, c.why); }).join('') + '</div>';
+    cats.forEach(function (c) { h += '<div class="section-title cpcat">' + esc(c) + '</div><div class="list">' + list.filter(function (b) { return b.cat === c; }).map(function (b) { return item(b); }).join('') + '</div>'; });
+    $sheet.innerHTML = h + '</div>'; $sheet.classList.remove('hidden');
+    var q = document.getElementById('cp-q');
+    q.addEventListener('input', function () {
+      var t = q.value.trim().toLowerCase();
+      $sheet.querySelectorAll('.cpick').forEach(function (el) { el.style.display = !t || el.getAttribute('data-q').indexOf(t) >= 0 ? '' : 'none'; });
+      $sheet.querySelectorAll('.list').forEach(function (l) { var any = Array.from(l.children).some(function (c) { return c.style.display !== 'none'; }); l.style.display = any ? '' : 'none'; if (l.previousElementSibling && l.previousElementSibling.classList.contains('cpcat')) l.previousElementSibling.style.display = any ? '' : 'none'; });
+    });
+    var setCode = function (code) {
+      var ci = document.querySelector('.termtbl .tinput[data-f="code"][data-sid="' + sid + '"]') || document.querySelector('#termpanel .tinput[data-f="code"][data-sid="' + sid + '"]');
+      $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null;
+      if (ci) { ci.value = code; termSave(ci); var tc = ci.parentNode.querySelector('.tsugs'); if (tc && code) tc.remove(); termPanelRefresh(); }
+      if (code) toast('קוד ' + code + ' · ' + bankText(code));
+    };
+    $sheet.onclick = function (e) {
+      if (e.target === $sheet || e.target.closest('[data-sact=close]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; return; }
+      var pk = e.target.closest('[data-sact=pick]'); if (pk) return setCode(pk.getAttribute('data-code'));
+      if (e.target.closest('[data-sact=clear]')) return setCode('');
+    };
   }
   function openBank() {
     var lines = bankList().map(function (b) { return b.code + ' - ' + b.text; }).join('\n');
@@ -4829,7 +4876,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
         '<td>' + inp('stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</td>' +
         '<td class="ttot"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button>' + prevTag(termPrevTotal(u, x, p, pcache), tot) + '</td>' +
-        '<td>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + x.st.id + '">' + esc(bankText(row.code || k.codeS)) + '</div>' + (lock || row.code || k.codeS ? '' : sugChips(termSuggestCodes(k, x, tot), x.st.id, 2)) + '</td></tr>';
+        '<td>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + x.st.id + '">' + esc(bankText(row.code || k.codeS)) + '</div>' + (lock ? '' : '<button class="tinfo" tabindex="-1" data-act="termpick" data-sid="' + x.st.id + '">בחירה מהבנק</button>') + (lock || row.code || k.codeS ? '' : sugChips(termSuggestCodes(k, x, tot), x.st.id, 2)) + '</td></tr>';
     }).join('');
     h += '<div class="section-title">' + periodInfo(p)[1] + '</div>' +
       toolbar + '<div class="termlayout' + (view.termSel && isWide() ? ' withpanel' : '') + '"><div class="termmain"><div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>ממוצע · ' + TERM_W.tests + ' נק׳</small></th><th>תלבושת<small>' + TERM_W.uni + '</small></th><th>הגעה והשתתפות<small>' + TERM_W.att + '</small></th><th>תלמידאות<small>' + TERM_W.stud + '</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="tempty">הכול הושלם 👏</td></tr>') + footer + '</tbody></table></div></div>' + (view.termSel && isWide() ? '<aside class="termpanel" id="termpanel">' + termPanelHtml(u, view.termSel) + '</aside>' : '') + '</div>' +
@@ -4866,7 +4913,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<div class="tpbox"><label>הגעה</label>' + termInput(x, 'att', row.att, k.attS, TERM_W.att) + '</div>' +
       '<div class="tpbox"><label>תלמידאות</label>' + termInput(x, 'stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</div>' +
       '<div class="tpbox tptot"><label>סה״כ</label><div class="tpval" data-tot="' + sid + '">' + (tot === null ? '—' : tot) + '</div>' + prevTag(termPrevTotal(u, x, p, {}), tot) + '</div>' +
-      '<div class="tpbox tpcode"><label>קוד הערה</label>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + sid + '">' + esc(bankText(row.code || k.codeS)) + '</div>' + (sn ? '' : termSuggestCodes(k, x, tot).map(function (c) { return '<button class="tsugl" data-act="termcode" data-sid="' + sid + '" data-code="' + esc(c.code) + '"><b>+' + esc(c.code) + '</b> ' + esc(c.text) + ' <i>(' + esc(c.why) + ')</i></button>'; }).join('')) + '</div></div>';
+      '<div class="tpbox tpcode"><label>קוד הערה</label>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + sid + '">' + esc(bankText(row.code || k.codeS)) + '</div>' + (sn ? '' : '<button class="tinfo" data-act="termpick" data-sid="' + sid + '">📚 בחירה מהבנק לפי קטגוריות</button>') + (sn ? '' : termSuggestCodes(k, x, tot).map(function (c) { return '<button class="tsugl" data-act="termcode" data-sid="' + sid + '" data-code="' + esc(c.code) + '"><b>+' + esc(c.code) + '</b> ' + esc(c.text) + ' <i>(' + esc(c.why) + ')</i></button>'; }).join('')) + '</div></div>';
     // כל המבחנים של התלמיד במחצית, עם ההיסטוריה
     h += '<div class="tpsec" id="tp-tests">מבחנים · ' + SEM[sem] + '</div><div class="tplist">' + withSem(sem, function () {
       var cc = {};
@@ -6127,6 +6174,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (a === 'termnav') termNav(+b.getAttribute('data-d'));
     else if (a === 'termonly') { view.termOnly = !view.termOnly; render(); }
     else if (a === 'termbank') openBank();
+    else if (a === 'termpick') openCodePicker(b.getAttribute('data-sid'));
     else if (a === 'termcode') {
       var ci = document.querySelector('.termtbl .tinput[data-f="code"][data-sid="' + b.getAttribute('data-sid') + '"]') || document.querySelector('#termpanel .tinput[data-f="code"]');
       if (ci) { ci.value = b.getAttribute('data-code'); termSave(ci); var tcell = ci.parentNode.querySelector('.tsugs'); if (tcell) tcell.remove(); termPanelRefresh(); toast('קוד ' + b.getAttribute('data-code') + ' · ' + bankText(b.getAttribute('data-code'))); }
