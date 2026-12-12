@@ -1105,7 +1105,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.cpo:hover,.cpo.on{background:#16324f}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T21:32:30.087Z";</script>
+<script>window.__BUILT_AT="2026-12-12T22:07:55.969Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4621,8 +4621,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       return {
         tl: tl, tAvg: tAvg, tPts: tAvg === null ? null : Math.round(tAvg * TERM_W.tests) / 100, nMiss: tl.filter(function (t) { return t.missing; }).length,
         held: held, present: present, nu: nu, n: n, ll: ll, until: until,
-        uniS: present ? Math.round(TERM_W.uni * (1 - nu / present)) : null,
-        attS: held ? Math.round(TERM_W.att * pts / held) : null
+        uniS: present ? Math.round(100 * (1 - nu / present)) : null,
+        attS: held ? Math.round(100 * pts / held) : null
       };
     });
   }
@@ -4847,7 +4847,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (k.n.s >= 2) f.push(['bad', '🏃', 'הבריז ' + k.n.s, 'הבריז מ־' + k.n.s + ' שיעורים']);
     var miss = k.tl.filter(function (t) { return t.missing; }).map(function (t) { return t.name; });
     if (miss.length) f.push(['warn', '📝', 'חסר ' + (miss.length === 1 ? 'מבחן' : miss.length + ' מבחנים'), 'לא ניגש ל: ' + miss.join(', ') + ' – כל אחד נחשב 0. אפשר להשלים ולהעלות את הציון']);
-    var attP = k.attS === null ? null : numOr(row.att, k.attS) / TERM_W.att;
+    var attP = k.attS === null ? null : numOr(row.att, k.attS) / 100;
     if (k.tAvg !== null && attP !== null && k.held >= 3) {
       if (k.tAvg >= 80 && attP < 0.7) f.push(['info', '↕', 'מבחנים גבוהים, נוכחות נמוכה', 'ממוצע מבחנים ' + Math.round(k.tAvg) + ' אבל הגעה והשתתפות ' + Math.round(attP * 100) + '%']);
       if (k.tAvg < 55 && attP >= 0.9 && miss.length < k.tl.length) f.push(['info', '↕', 'מגיע ומשתתף, מבחנים נמוכים', 'הגעה והשתתפות ' + Math.round(attP * 100) + '% אבל ממוצע מבחנים ' + Math.round(k.tAvg)]);
@@ -4863,9 +4863,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var d = tot === null ? 0 : tot - pv.t;
     return '<span class="' + (cls || 'tprev') + (d > 0 ? ' up' : d < 0 ? ' down' : '') + '" title="' + esc(periodInfo(pv.p)[1]) + '">' + esc(periodInfo(pv.p)[1].replace(/ [אב]׳$/, '').replace('תעודות', 'תעודה')) + ' ' + pv.t + (d ? ' ' + (d > 0 ? '▲' : '▼') + Math.abs(d) : '') + '</span>';
   }
-  function termRow(p, sid) { return termBox(p).rows[sid] || {}; }
+  // תלבושת/הגעה/תלמידאות נשמרים 0–100 (p100). שורות ישנות נשמרו בנקודות – מומרות בקריאה
+  var TERM_F = ['uni', 'att', 'stud'];
+  function termTo100(row) {
+    if (!row || row.p100) return row || {};
+    var o = Object.assign({}, row);
+    TERM_F.forEach(function (f) { var v = o[f]; if (v !== undefined && v !== '' && v !== null && !isNaN(Number(v))) o[f] = Math.round(Number(v) * 1000 / TERM_W[f]) / 10; });
+    o.p100 = 1; return o;
+  }
+  function termFix(b, sid) { var r = b.rows[sid]; if (r && !r.p100) b.rows[sid] = termTo100(r); return b.rows[sid]; }
+  function termPts(v, f) { return v === null || v === undefined ? null : Math.round(v * TERM_W[f]) / 100; }
+  function termPct(v, f) { return v === null || v === undefined || v === '' ? v : Math.round(Number(v) * 1000 / TERM_W[f]) / 10; }
+  function termRow(p, sid) { return termTo100(termBox(p).rows[sid]); }
   function numOr(v, d) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? d : Number(v); }
-  function termParts(k, row) { return { tests: k.tPts, uni: numOr(row.uni, k.uniS), att: numOr(row.att, k.attS), stud: numOr(row.stud, k.studS === undefined ? null : k.studS) }; }
+  function termParts(k, row) { return { tests: k.tPts, uni: termPts(numOr(row.uni, k.uniS), 'uni'), att: termPts(numOr(row.att, k.attS), 'att'), stud: termPts(numOr(row.stud, k.studS === undefined ? null : k.studS), 'stud') }; }
   // עיגול לכפולות של 5: כלפי מעלה (82 → 85), חוץ מספרת אחדות 1 שמעוגלת למטה (81 → 80)
   function round5(v) { var n = Math.round(v), d = ((n % 5) + 5) % 5; if (!d) return n; return n % 10 === 1 ? n - 1 : n + (5 - d); }
   function termRaw(k, row) {
@@ -4897,7 +4908,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var lock = termLock(u, p); TERM_RO = !!lock;
     if (lock) items.forEach(function (it) {
       var sn = lock.snap[it.x.st.id]; if (!sn) return;
-      it.row = { uni: sn.uni, att: sn.att, stud: sn.stud, code: sn.code }; it.k = Object.assign({}, it.k, { tPts: sn.tests, tAvg: sn.tAvg, codeS: '' });
+      it.row = { uni: termPct(sn.uni, 'uni'), att: termPct(sn.att, 'att'), stud: termPct(sn.stud, 'stud'), code: sn.code }; it.k = Object.assign({}, it.k, { tPts: sn.tests, tAvg: sn.tAvg, codeS: '' });
       it.pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; it.tot = sn.tot; it.done = true; it.fl = [];
     });
     var nDone = items.filter(function (it) { return it.done; }).length, srt = view.termSort || 'name';
@@ -4915,7 +4926,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       (lock ? '' : '<button class="tonly tlockbtn" data-act="termlock">🔒 נעילת הכיתה</button>') +
       '<div class="tdist" title="פיזור הציון הסופי בכיתה">' + bins.map(function (bn) { return '<div class="tdb' + (bn.bad ? ' bad' : '') + '"><i style="height:' + Math.round(bn.n / maxBin * 34) + 'px"></i><b>' + bn.n + '</b><span>' + bn.l + '</span></div>'; }).join('') + '</div></div>';
     if (lock) toolbar = '<div class="tlocked">🔒 הציונים של הכיתה ב' + esc(periodInfo(p)[1]) + ' נעולים מ־' + fmtShort(lock.at) + ' – שינויים בנוכחות ובמבחנים לא ישנו אותם. <button class="linkbtn" data-act="termunlock">פתיחת הנעילה</button></div>' + toolbar;
-    var footer = '<tr class="tavg"><td class="tname"><b>ממוצע כיתה</b></td><td>' + avgOf(function (it) { return it.k.tAvg; }) + '</td><td>' + avgOf(function (it) { return it.pr.uni; }) + '</td><td>' + avgOf(function (it) { return it.pr.att; }) + '</td><td>' + avgOf(function (it) { return it.pr.stud; }) + '</td><td class="ttot">' + avgOf(function (it) { return it.tot; }) + '</td><td></td><td></td></tr>';
+    var footer = '<tr class="tavg"><td class="tname"><b>ממוצע כיתה</b></td><td>' + avgOf(function (it) { return it.k.tAvg; }) + '</td><td>' + avgOf(function (it) { return termPct(it.pr.uni, 'uni'); }) + '</td><td>' + avgOf(function (it) { return termPct(it.pr.att, 'att'); }) + '</td><td>' + avgOf(function (it) { return termPct(it.pr.stud, 'stud'); }) + '</td><td class="ttot">' + avgOf(function (it) { return it.tot; }) + '</td><td></td><td></td></tr>';
     var rows = shown.map(function (it) {
       var x = it.x, i = it.i, k = it.k, row = it.row, tot = it.tot;
       var inp = function (f, val, ph, max, wide) { return termInput(x, f, val, ph, max, wide); };
@@ -4923,17 +4934,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       return '<tr data-sid="' + x.st.id + '"' + (view.termSel === x.st.id ? ' class="sel"' : '') + '><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
         '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div>' + flagsHtml(it.fl) + '</div></button></td>' +
         '<td class="tnum"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
-        '<td>' + inp('uni', row.uni, k.uniS, TERM_W.uni) + info('uni', 'פירוט') + '</td>' +
-        '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
-        '<td>' + inp('stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</td>' +
+        '<td>' + inp('uni', row.uni, k.uniS, 100) + info('uni', 'פירוט') + '</td>' +
+        '<td>' + inp('att', row.att, k.attS, 100) + info('att', 'פירוט') + '</td>' +
+        '<td>' + inp('stud', row.stud, k.studS === undefined ? '' : k.studS, 100) + '</td>' +
         '<td class="ttot"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button>' + prevTag(termPrevTotal(u, x, p, pcache), tot) + '</td>' +
         '<td>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + (lock ? '' : '<button class="tinfo" tabindex="-1" data-act="termpick" data-sid="' + x.st.id + '">בחירה מהבנק</button>') + (lock || row.code || k.codeS ? '' : sugChips(termSuggestCodes(k, x, tot), x.st.id, 2)) + '</td>' +
         '<td class="tctext"><div class="tcodetxt big" data-codetxt="' + x.st.id + '">' + esc(bankText(row.code || k.codeS)) + '</div></td></tr>';
     }).join('');
     h += '<div class="section-title">' + periodInfo(p)[1] + '</div>' +
-      toolbar + '<div class="termlayout' + (view.termSel && isWide() ? ' withpanel' : '') + '"><div class="termmain"><div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>ממוצע · ' + TERM_W.tests + ' נק׳</small></th><th>תלבושת<small>' + TERM_W.uni + '</small></th><th>הגעה והשתתפות<small>' + TERM_W.att + '</small></th><th>תלמידאות<small>' + TERM_W.stud + '</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th><th class="tctext">ההערה</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="tempty">הכול הושלם 👏</td></tr>') + footer + '</tbody></table></div></div>' + (view.termSel && isWide() ? '<aside class="termpanel" id="termpanel">' + termPanelHtml(u, view.termSel) + '</aside>' : '') + '</div>' +
+      toolbar + '<div class="termlayout' + (view.termSel && isWide() ? ' withpanel' : '') + '"><div class="termmain"><div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>ממוצע · ' + TERM_W.tests + ' נק׳</small></th><th>תלבושת<small>מתוך 100 · ' + TERM_W.uni + '%</small></th><th>הגעה והשתתפות<small>מתוך 100 · ' + TERM_W.att + '%</small></th><th>תלמידאות<small>מתוך 100 · ' + TERM_W.stud + '%</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th><th class="tctext">ההערה</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="tempty">הכול הושלם 👏</td></tr>') + footer + '</tbody></table></div></div>' + (view.termSel && isWide() ? '<aside class="termpanel" id="termpanel">' + termPanelHtml(u, view.termSel) + '</aside>' : '') + '</div>' +
       '<div class="sub" style="margin:8px 4px">מסגרת צהובה = ציון שחישבתי לפי הנוכחות (נספר כמו שהוא, לא חייבים לגעת); מסגרת ירוקה = ציון שהזנת. כדי לחזור להצעה – מוחקים את המספר. הסה״כ מעוגל לכפולה של 5 – כלפי מעלה, ובספרת אחדות 1 כלפי מטה. לחיצה על שם, על השוטפים, על "פירוט" או על הסה״כ פותחת את הפירוט המלא. ' +
-      'תלבושת = ' + TERM_W.uni + ' × (1 − שיעורים בלי תלבושת ÷ שיעורים שהגיע). הגעה והשתתפות = ' + TERM_W.att + ' × ממוצע לשיעור: נוכח והשתתף 1, איחור ¾, לא השתתף ½, נעדר ½, הבריז 0. ' +
+      'תלבושת, הגעה ותלמידאות נרשמים מ־0 עד 100 ומנורמלים לסה״כ: תלבושת ' + TERM_W.uni + '%, הגעה והשתתפות ' + TERM_W.att + '%, תלמידאות ' + TERM_W.stud + '%. הצעת התלבושת = 100 × (1 − שיעורים בלי תלבושת ÷ שיעורים שהגיע). הצעת ההגעה = 100 × ממוצע לשיעור: נוכח והשתתף 1, איחור ¾, לא השתתף ½, נעדר ½, הבריז 0. ' +
       'שיעורים שבהם התלמיד מסומן "לא משתתף קבוע" לא נספרים.</div>';
     TERM_RO = false;
     return h;
@@ -4952,7 +4963,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (idx < 0) return '';
     var x = ppl[idx], p = termPeriod(), sem = periodInfo(p)[2], stats = termTestStats(u, sem), tests = termTests(u, p, stats).list;
     var k = termK(u, x, p, tests), row = termRow(p, sid), pr = termParts(k, row), tot = termTotal(k, row), lk = termLock(u, p), sn = lk && lk.snap[sid];
-    if (sn) { row = { uni: sn.uni, att: sn.att, stud: sn.stud, code: sn.code }; pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; tot = sn.tot; k = Object.assign({}, k, { tAvg: sn.tAvg, codeS: '' }); }
+    if (sn) { row = { uni: termPct(sn.uni, 'uni'), att: termPct(sn.att, 'att'), stud: termPct(sn.stud, 'stud'), code: sn.code }; pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; tot = sn.tot; k = Object.assign({}, k, { tAvg: sn.tAvg, codeS: '' }); }
     TERM_RO = !!lk;
     var h = '<div class="tphead"><button class="tpnav" data-act="termnav" data-d="-1" ' + (idx ? '' : 'disabled') + ' title="התלמיד הקודם">▲</button>' +
       '<div class="tpname"><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + exTag(x.st) + '</div><div class="tm">' + esc(x.c.name) + ' · ' + (idx + 1) + '/' + ppl.length + ' · ' + esc(periodInfo(p)[1]) + '</div></div>' +
@@ -4961,9 +4972,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // משבצות הציון התקופתי – אותן משבצות כמו בטבלה
     h += '<div class="tpgrid">' +
       '<div class="tpbox"><label>שוטפים</label><div class="tpval">' + fmtPts(pr.tests) + '</div><small>ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</small></div>' +
-      '<div class="tpbox"><label>תלבושת</label>' + termInput(x, 'uni', row.uni, k.uniS, TERM_W.uni) + '</div>' +
-      '<div class="tpbox"><label>הגעה</label>' + termInput(x, 'att', row.att, k.attS, TERM_W.att) + '</div>' +
-      '<div class="tpbox"><label>תלמידאות</label>' + termInput(x, 'stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</div>' +
+      '<div class="tpbox"><label>תלבושת</label>' + termInput(x, 'uni', row.uni, k.uniS, 100) + '</div>' +
+      '<div class="tpbox"><label>הגעה</label>' + termInput(x, 'att', row.att, k.attS, 100) + '</div>' +
+      '<div class="tpbox"><label>תלמידאות</label>' + termInput(x, 'stud', row.stud, k.studS === undefined ? '' : k.studS, 100) + '</div>' +
       '<div class="tpbox tptot"><label>סה״כ</label><div class="tpval" data-tot="' + sid + '">' + (tot === null ? '—' : tot) + '</div>' + prevTag(termPrevTotal(u, x, p, {}), tot) + '</div>' +
       '<div class="tpbox tpcode"><label>קוד הערה</label>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + sid + '">' + esc(bankText(row.code || k.codeS)) + '</div>' + (sn ? '' : '<button class="tinfo" data-act="termpick" data-sid="' + sid + '">📚 בחירה מהבנק לפי קטגוריות</button>') + (sn ? '' : termSuggestCodes(k, x, tot).map(function (c) { return '<button class="tsugl" data-act="termcode" data-sid="' + sid + '" data-code="' + esc(c.code) + '"><b>+' + esc(c.code) + '</b> ' + esc(c.text) + ' <i>(' + esc(c.why) + ')</i></button>'; }).join('')) + '</div></div>';
     // כל המבחנים של התלמיד במחצית, עם ההיסטוריה
@@ -5013,9 +5024,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (f === 'all') {
       h += flagsHtml(termFlags(k, row), true) + '<div class="list tsum">' +
         '<div class="row"><div class="grow">ציונים שוטפים <span class="meta">ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</span></div><b>' + fmtPts(pr.tests) + ' / ' + TERM_W.tests + '</b></div>' +
-        '<div class="row"><div class="grow">תלבושת <span class="meta">' + src('uni', k.uniS) + '</span></div><b>' + (pr.uni === null ? '—' : pr.uni) + ' / ' + TERM_W.uni + '</b></div>' +
-        '<div class="row"><div class="grow">הגעה והשתתפות <span class="meta">' + src('att', k.attS) + '</span></div><b>' + (pr.att === null ? '—' : pr.att) + ' / ' + TERM_W.att + '</b></div>' +
-        '<div class="row"><div class="grow">תלמידאות</div><b>' + (pr.stud === null ? 'לא הוזן' : pr.stud) + ' / ' + TERM_W.stud + '</b></div>' +
+        '<div class="row"><div class="grow">תלבושת <span class="meta">' + src('uni', k.uniS) + '</span></div><b>' + (pr.uni === null ? '—' : termPct(pr.uni, 'uni') + ' → ' + fmtPts(pr.uni)) + ' / ' + TERM_W.uni + '</b></div>' +
+        '<div class="row"><div class="grow">הגעה והשתתפות <span class="meta">' + src('att', k.attS) + '</span></div><b>' + (pr.att === null ? '—' : termPct(pr.att, 'att') + ' → ' + fmtPts(pr.att)) + ' / ' + TERM_W.att + '</b></div>' +
+        '<div class="row"><div class="grow">תלמידאות</div><b>' + (pr.stud === null ? 'לא הוזן' : termPct(pr.stud, 'stud') + ' → ' + fmtPts(pr.stud) + ' / ' + TERM_W.stud) + '</b></div>' +
         (pv && pv.t !== null ? '<div class="row"><div class="grow">' + esc(periodInfo(pv.p)[1]) + '</div>' + prevTag(pv, tot) + '<b>' + pv.t + '</b></div>' : '') + '<div class="row ttotrow"><div class="grow"><b>סה״כ</b> <span class="meta">' + (tot === null ? '' : 'לפני עיגול ' + Math.round(termRaw(k, row) * 10) / 10) + (row.code ? ' · קוד הערה ' + esc(row.code) : '') + '</span></div><b>' + (tot === null ? '—' : tot) + '</b></div></div>';
     }
     if (f === 'all' || f === 'tests') {
@@ -5027,13 +5038,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     if (f === 'all' || f === 'uni') {
       var nuL = k.ll.filter(function (e) { return e.m.a === 'p' && e.m.nu; });
-      h += '<div class="section-title">תלבושת · הצעה ' + (k.uniS === null ? '—' : k.uniS) + ' / ' + TERM_W.uni + '</div><div class="sub" style="margin:0 4px 6px">הגיע ל־' + k.present + ' שיעורים, מתוכם ' + k.nu + ' בלי תלבושת' + (k.present ? ' → ' + TERM_W.uni + ' × (1 − ' + k.nu + '/' + k.present + ')' : '') + '</div>' +
+      h += '<div class="section-title">תלבושת · הצעה ' + (k.uniS === null ? '—' : k.uniS) + ' / 100</div><div class="sub" style="margin:0 4px 6px">הגיע ל־' + k.present + ' שיעורים, מתוכם ' + k.nu + ' בלי תלבושת' + (k.present ? ' → ' + TERM_W.uni + ' × (1 − ' + k.nu + '/' + k.present + ')' : '') + '</div>' +
         (nuL.length ? '<div class="list">' + nuL.map(function (e) { return '<div class="row"><div class="grow">' + fmtDate(e.L.date, true) + '</div><span class="atag">👕 בלי תלבושת</span></div>'; }).join('') + '</div>' : '');
     }
     if (f === 'all' || f === 'att') {
       var ev = k.ll.filter(function (e) { return e.sc < 1; });
-      h += '<div class="section-title">הגעה והשתתפות · הצעה ' + (k.attS === null ? '—' : k.attS) + ' / ' + TERM_W.att + '</div><div class="sub" style="margin:0 4px 6px">' + k.held + ' שיעורים עד ' + fmtDate(k.until) + ' · ' + (k.held - ev.length) + ' מלאים' +
-        (k.held ? ' → ' + TERM_W.att + ' × ' + (Math.round(k.ll.reduce(function (a, e) { return a + e.sc; }, 0) * 100) / 100) + '/' + k.held : '') + '</div>' +
+      h += '<div class="section-title">הגעה והשתתפות · הצעה ' + (k.attS === null ? '—' : k.attS) + ' / 100</div><div class="sub" style="margin:0 4px 6px">' + k.held + ' שיעורים עד ' + fmtDate(k.until) + ' · ' + (k.held - ev.length) + ' מלאים' +
+        (k.held ? ' → 100 × ' + (Math.round(k.ll.reduce(function (a, e) { return a + e.sc; }, 0) * 100) / 100) + '/' + k.held : '') + '</div>' +
         (ev.length ? '<div class="list">' + ev.map(function (e) {
           var t = e.m.a !== 'p' ? MARK_TXT[e.m.a] : [e.m.lt ? 'איחור' : '', e.m.np ? 'לא השתתף' : ''].filter(Boolean).join(' + ');
           return '<div class="row"><div class="grow">' + fmtDate(e.L.date, true) + '</div><span class="atag">' + esc(t) + '</span><span class="tpts">' + e.sc + '</span></div>';
@@ -5045,7 +5056,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // live=true: שמירה תוך כדי הקלדה (בלי לגעת במה שכתוב במשבצת); live=false: ביציאה מהמשבצת
   function termSave(inp, live) {
     var f = inp.getAttribute('data-f'), sid = inp.getAttribute('data-sid'), b = termBox();
-    var raw = inp.value.trim(), row = b.rows[sid] = b.rows[sid] || {};
+    var raw = inp.value.trim(), row = b.rows[sid] = termFix(b, sid) || { p100: 1 };
     if (live && raw === '') return; // מחיקה מטופלת ביציאה מהמשבצת (אז חוזרת ההצעה)
     if (f === 'code' && raw && !bankText(raw)) {
       // הוקלדה מילה ולא קוד: אם יש הערה אחת מתאימה – לוקחים את הקוד שלה; אחרת לא שומרים טקסט חלקי
