@@ -1063,8 +1063,17 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .tempty{padding:24px!important;font-size:15px;color:var(--muted)}
 .tdb span{direction:ltr;unicode-bidi:isolate}
 
+.tcodetxt{font-size:11px;color:var(--muted);max-width:150px;margin:3px auto 0;line-height:1.3;white-space:normal}
+.tcodetxt:empty{display:none}
+.tpcode .tcodetxt{max-width:none}
+.banktxt{width:100%;min-height:260px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:15px;line-height:1.6;-webkit-user-select:text;user-select:text}
+.tlockbtn{margin-inline-start:0}
+.tlocked{background:#eef2ff;color:#3730a3;border-radius:12px;padding:10px 14px;margin:0 2px 10px;font-size:14px;font-weight:600}
+.tinput:disabled,.tinput.set:disabled,.tinput.sug:disabled{opacity:1;background:transparent;border:1.5px dashed var(--line);color:var(--text)}
+@media (prefers-color-scheme: dark){.tlocked{background:#1e1b4b;color:#c7d2fe}}
+
 </style>
-<script>window.__BUILT_AT="2026-12-12T14:11:43.774Z";</script>
+<script>window.__BUILT_AT="2026-12-12T14:13:10.015Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -2111,6 +2120,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var a = (out.mashovGradesAt || {})[k], b = inc.mashovGradesAt[k];
       if (!a || (b.t || 0) > (a.t || 0)) { out.mashovGradesAt = out.mashovGradesAt || {}; out.mashovGradesAt[k] = clone(b); st.lessons++; }
     });
+    // בנק הערות: העדכון האחרון מנצח
+    if ((inc.commentBankU || 0) > (loc.commentBankU || 0)) { out.commentBank = clone(inc.commentBank || []); out.commentBankU = inc.commentBankU; st.lessons++; }
     // ציון תקופתי: לכל תלמיד ולכל בחירת מבחנים – העדכון האחרון מנצח
     Object.keys(inc.term || {}).forEach(function (k) {
       var bi = inc.term[k] || {}; out.term = out.term || {};
@@ -4603,6 +4614,45 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var bx = termBox(pp); if (!Object.keys(bx.rows).length && !(bx.tests._meta)) return null; // לא עבדו על התקופה הקודמת
     return { p: pp, t: termTotal(termK(u, x, pp, cache.tests), termRow(pp, x.st.id)) };
   }
+  // ---------- נעילת תקופה לכיתה ובנק הערות ----------
+  function termLockKey(u) { return 'lock:' + unitKey(u); }
+  function termLock(u, p) { var l = termBox(p).tests[termLockKey(u)]; return l && l.on ? l : null; }
+  function termDoLock(u) {
+    var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), tests = termTests(u, p, stats).list, snap = {};
+    unitStudents(u).forEach(function (x) {
+      var k = termK(u, x, p, tests), row = termRow(p, x.st.id), pr = termParts(k, row);
+      snap[x.st.id] = { tAvg: k.tAvg === null ? null : Math.round(k.tAvg * 10) / 10, tests: pr.tests, uni: pr.uni, att: pr.att, stud: pr.stud, code: row.code || k.codeS || '', tot: termTotal(k, row) };
+    });
+    termBox(p).tests[termLockKey(u)] = { on: true, at: Date.now(), tests: tests, snap: snap, u: Date.now() };
+    attTouch(); render(); toast('הציונים של ' + u.name + ' ב' + periodInfo(p)[1] + ' ננעלו');
+  }
+  function bankText(code) {
+    if (!code) return '';
+    var b = (data.commentBank || []).filter(function (x) { return String(x.code) === String(code).trim(); })[0];
+    return b ? b.text : '';
+  }
+  function bankDatalist() {
+    return '<datalist id="cbank">' + (data.commentBank || []).map(function (b) { return '<option value="' + esc(b.code) + '">' + esc(b.code + ' – ' + b.text) + '</option>'; }).join('') + '</datalist>';
+  }
+  function openBank() {
+    var lines = (data.commentBank || []).map(function (b) { return b.code + ' - ' + b.text; }).join('\n');
+    $sheet.innerHTML = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>בנק הערות</h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
+      '<div class="sub" style="margin:0 4px 8px">הערה בכל שורה: קוד, מקף ואז הטקסט. למשל: <b>12 - משתתף באופן פעיל ומגיע עם תלבושת</b>. אפשר להדביק את כל הרשימה בבת אחת.</div>' +
+      '<textarea id="bank-txt" class="banktxt" placeholder="12 - משתתף באופן פעיל&#10;27 - נעדר מהשיעורים לעיתים קרובות">' + esc(lines) + '</textarea>' +
+      '<button class="btn primary block" data-sact="save" style="margin-top:10px">שמירה</button></div>';
+    $sheet.classList.remove('hidden');
+    $sheet.onclick = function (e) {
+      if (e.target === $sheet || e.target.closest('[data-sact=close]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; return; }
+      if (e.target.closest('[data-sact=save]')) {
+        var out = [];
+        document.getElementById('bank-txt').value.split(/\r?\n/).forEach(function (ln) {
+          var m = /^\s*([0-9A-Za-zא-ת]+)\s*[-–—:.)\t]\s*(.+?)\s*$/.exec(ln); if (m) out.push({ code: m[1], text: m[2] });
+        });
+        data.commentBank = out; data.commentBankU = Date.now(); attTouch();
+        $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; render(); toast('נשמרו ' + out.length + ' הערות בבנק');
+      }
+    };
+  }
   // סימוני "שים לב" לתלמיד בתקופה
   function termFlags(k, row) {
     var f = [], raw = termRaw(k, row), tot = raw === null ? null : round5(raw), n = raw === null ? null : Math.round(raw);
@@ -4658,6 +4708,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var done = pr.stud !== null && !!(row.code || k.codeS);
       return { x: x, i: i, k: k, row: row, pr: pr, tot: tot, fl: fl, done: done };
     });
+    var lock = termLock(u, p); TERM_RO = !!lock;
+    if (lock) items.forEach(function (it) {
+      var sn = lock.snap[it.x.st.id]; if (!sn) return;
+      it.row = { uni: sn.uni, att: sn.att, stud: sn.stud, code: sn.code }; it.k = Object.assign({}, it.k, { tPts: sn.tests, tAvg: sn.tAvg, codeS: '' });
+      it.pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; it.tot = sn.tot; it.done = true; it.fl = [];
+    });
     var nDone = items.filter(function (it) { return it.done; }).length, srt = view.termSort || 'name';
     var key = { tot: function (it) { return it.tot === null ? -1 : it.tot; }, tests: function (it) { return it.k.tAvg === null ? -1 : it.k.tAvg; }, att: function (it) { return it.pr.att === null ? -1 : it.pr.att; }, flags: function (it) { return it.fl.length; } }[srt];
     var shown = items.filter(function (it) { return !view.termOnly || !it.done || it.fl.length; });
@@ -4669,7 +4725,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var toolbar = '<div class="ttool"><div class="tprog"><div class="tprogbar"><i style="width:' + (items.length ? Math.round(nDone / items.length * 100) : 0) + '%"></i></div><span>הושלמו <b>' + nDone + '/' + items.length + '</b> <small>(תלמידאות + קוד הערה)</small></span></div>' +
       '<label class="tsel">מיון: <select id="term-sort">' + [['name', 'לפי הרשימה'], ['tot', 'סה״כ – מהגבוה'], ['totup', 'סה״כ – מהנמוך'], ['tests', 'ממוצע מבחנים'], ['att', 'הגעה והשתתפות'], ['flags', '"שים לב" קודם']].map(function (o) { return '<option value="' + o[0] + '"' + (srt === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<button class="tonly' + (view.termOnly ? ' on' : '') + '" data-act="termonly">' + (view.termOnly ? '✓ ' : '') + 'רק מה שנשאר לעבור עליו</button>' +
+      '<button class="tonly" data-act="termbank">📚 בנק הערות' + ((data.commentBank || []).length ? ' (' + data.commentBank.length + ')' : '') + '</button>' +
+      (lock ? '' : '<button class="tonly tlockbtn" data-act="termlock">🔒 נעילת הכיתה</button>') +
       '<div class="tdist" title="פיזור הציון הסופי בכיתה">' + bins.map(function (bn) { return '<div class="tdb' + (bn.bad ? ' bad' : '') + '"><i style="height:' + Math.round(bn.n / maxBin * 34) + 'px"></i><b>' + bn.n + '</b><span>' + bn.l + '</span></div>'; }).join('') + '</div></div>';
+    if (lock) toolbar = '<div class="tlocked">🔒 הציונים של הכיתה ב' + esc(periodInfo(p)[1]) + ' נעולים מ־' + fmtShort(lock.at) + ' – שינויים בנוכחות ובמבחנים לא ישנו אותם. <button class="linkbtn" data-act="termunlock">פתיחת הנעילה</button></div>' + toolbar;
     var footer = '<tr class="tavg"><td class="tname"><b>ממוצע כיתה</b></td><td>' + avgOf(function (it) { return it.k.tAvg; }) + '</td><td>' + avgOf(function (it) { return it.pr.uni; }) + '</td><td>' + avgOf(function (it) { return it.pr.att; }) + '</td><td>' + avgOf(function (it) { return it.pr.stud; }) + '</td><td class="ttot">' + avgOf(function (it) { return it.tot; }) + '</td><td></td></tr>';
     var rows = shown.map(function (it) {
       var x = it.x, i = it.i, k = it.k, row = it.row, tot = it.tot;
@@ -4682,19 +4741,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
         '<td>' + inp('stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</td>' +
         '<td class="ttot"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button>' + prevTag(termPrevTotal(u, x, p, pcache), tot) + '</td>' +
-        '<td>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '</td></tr>';
+        '<td>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + x.st.id + '">' + esc(bankText(row.code || k.codeS)) + '</div></td></tr>';
     }).join('');
     h += '<div class="section-title">' + periodInfo(p)[1] + '</div>' +
       toolbar + '<div class="termlayout' + (view.termSel && isWide() ? ' withpanel' : '') + '"><div class="termmain"><div class="termwrap"><table class="termtbl"><thead><tr><th class="tname">תלמיד</th><th>שוטפים<small>ממוצע · ' + TERM_W.tests + ' נק׳</small></th><th>תלבושת<small>' + TERM_W.uni + '</small></th><th>הגעה והשתתפות<small>' + TERM_W.att + '</small></th><th>תלמידאות<small>' + TERM_W.stud + '</small></th><th>סה״כ<small>100</small></th><th>קוד הערה</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="tempty">הכול הושלם 👏</td></tr>') + footer + '</tbody></table></div></div>' + (view.termSel && isWide() ? '<aside class="termpanel" id="termpanel">' + termPanelHtml(u, view.termSel) + '</aside>' : '') + '</div>' +
       '<div class="sub" style="margin:8px 4px">מסגרת צהובה = ציון שחישבתי לפי הנוכחות (נספר כמו שהוא, לא חייבים לגעת); מסגרת ירוקה = ציון שהזנת. כדי לחזור להצעה – מוחקים את המספר. הסה״כ מעוגל לכפולה של 5 – כלפי מעלה, ובספרת אחדות 1 כלפי מטה. לחיצה על שם, על השוטפים, על "פירוט" או על הסה״כ פותחת את הפירוט המלא. ' +
       'תלבושת = ' + TERM_W.uni + ' × (1 − שיעורים בלי תלבושת ÷ שיעורים שהגיע). הגעה והשתתפות = ' + TERM_W.att + ' × ממוצע לשיעור: נוכח והשתתף 1, איחור ¾, לא השתתף ½, נעדר ½, הבריז 0. ' +
-      'שיעורים שבהם התלמיד מסומן "לא משתתף קבוע" לא נספרים.</div>';
+      'שיעורים שבהם התלמיד מסומן "לא משתתף קבוע" לא נספרים.</div>' + bankDatalist();
+    TERM_RO = false;
     return h;
   }
+  var TERM_RO = false; // תקופה נעולה – משבצות לקריאה בלבד
   function termInput(x, f, val, ph, max, wide, codeSug) {
     var has = val !== undefined && val !== '' && val !== null, canSug = (!wide || codeSug) && ph !== '' && ph !== null && ph !== undefined, sug = !has && canSug;
     if (sug) { val = ph; } // ההצעה כתובה כערך במשבצת (צהוב) – לא צריך לגעת בה
-    return '<input class="tinput' + (wide ? ' code' : '') + (has ? ' set' : sug ? ' sug' : '') + '"' + (canSug ? ' data-sug="' + esc(String(ph)) + '"' : '') + ' data-f="' + f + '" data-sid="' + x.st.id + '" data-cid="' + x.c.id + '"' +
+    return '<input class="tinput' + (wide ? ' code' : '') + (has ? ' set' : sug ? ' sug' : '') + '"' + (TERM_RO ? ' disabled' : '') + (wide ? ' list="cbank"' : '') + (canSug ? ' data-sug="' + esc(String(ph)) + '"' : '') + ' data-f="' + f + '" data-sid="' + x.st.id + '" data-cid="' + x.c.id + '"' +
       (wide ? ' autocomplete="off"' : ' inputmode="decimal" autocomplete="off"') + ' enterkeyhint="next" value="' + (val === undefined || val === null ? '' : esc(String(val))) + '" placeholder="' + (ph === null || ph === undefined ? '' : ph) + '"' + (max ? ' data-max="' + max + '"' : '') + '>';
   }
   // ---------- חלון תלמיד צמוד (מחשב / אייפד) ----------
@@ -4703,11 +4764,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     ppl.forEach(function (q, i) { if (q.st.id === sid) idx = i; });
     if (idx < 0) return '';
     var x = ppl[idx], p = termPeriod(), sem = periodInfo(p)[2], stats = termTestStats(u, sem), tests = termTests(u, p, stats).list;
-    var k = termK(u, x, p, tests), row = termRow(p, sid), pr = termParts(k, row), tot = termTotal(k, row);
+    var k = termK(u, x, p, tests), row = termRow(p, sid), pr = termParts(k, row), tot = termTotal(k, row), lk = termLock(u, p), sn = lk && lk.snap[sid];
+    if (sn) { row = { uni: sn.uni, att: sn.att, stud: sn.stud, code: sn.code }; pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; tot = sn.tot; k = Object.assign({}, k, { tAvg: sn.tAvg, codeS: '' }); }
+    TERM_RO = !!lk;
     var h = '<div class="tphead"><button class="tpnav" data-act="termnav" data-d="-1" ' + (idx ? '' : 'disabled') + ' title="התלמיד הקודם">▲</button>' +
       '<div class="tpname"><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + exTag(x.st) + '</div><div class="tm">' + esc(x.c.name) + ' · ' + (idx + 1) + '/' + ppl.length + ' · ' + esc(periodInfo(p)[1]) + '</div></div>' +
       '<button class="tpnav" data-act="termnav" data-d="1" ' + (idx < ppl.length - 1 ? '' : 'disabled') + ' title="התלמיד הבא">▼</button><button class="tpclose" data-act="termclose" title="סגירה">✕</button></div>';
-    h += flagsHtml(termFlags(k, row), true);
+    if (!sn) h += flagsHtml(termFlags(k, row), true);
     // משבצות הציון התקופתי – אותן משבצות כמו בטבלה
     h += '<div class="tpgrid">' +
       '<div class="tpbox"><label>שוטפים</label><div class="tpval">' + fmtPts(pr.tests) + '</div><small>ממוצע ' + (k.tAvg === null ? '—' : Math.round(k.tAvg)) + '</small></div>' +
@@ -4715,7 +4778,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<div class="tpbox"><label>הגעה</label>' + termInput(x, 'att', row.att, k.attS, TERM_W.att) + '</div>' +
       '<div class="tpbox"><label>תלמידאות</label>' + termInput(x, 'stud', row.stud, k.studS === undefined ? '' : k.studS, TERM_W.stud) + '</div>' +
       '<div class="tpbox tptot"><label>סה״כ</label><div class="tpval" data-tot="' + sid + '">' + (tot === null ? '—' : tot) + '</div>' + prevTag(termPrevTotal(u, x, p, {}), tot) + '</div>' +
-      '<div class="tpbox tpcode"><label>קוד הערה</label>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '</div></div>';
+      '<div class="tpbox tpcode"><label>קוד הערה</label>' + termInput(x, 'code', row.code, k.codeS || 'קוד', 0, true, !!k.codeS) + '<div class="tcodetxt" data-codetxt="' + sid + '">' + esc(bankText(row.code || k.codeS)) + '</div></div></div>';
     // כל המבחנים של התלמיד במחצית, עם ההיסטוריה
     h += '<div class="tpsec" id="tp-tests">מבחנים · ' + SEM[sem] + '</div><div class="tplist">' + withSem(sem, function () {
       var cc = {};
@@ -4733,6 +4796,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       (k.ll.length ? '<div class="tpatt">' + k.ll.map(function (e) {
         return '<span class="tpd' + (e.sc < 1 ? ' bad' : '') + '" title="' + esc(fmtDate(e.L.date, true)) + '"><b>' + markEmoji(e.m) + '</b><i>' + e.L.date.slice(8, 10) + '.' + e.L.date.slice(5, 7) + '</i></span>';
       }).join('') + '</div>' : '<div class="tm" style="padding:4px 2px">אין שיעורים</div>');
+    TERM_RO = false;
     return h;
   }
   function fmtShort(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
@@ -4808,6 +4872,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     document.querySelectorAll('.tinput[data-sid="' + sid + '"][data-f="' + f + '"]').forEach(function (o) {
       if (o === inp) return; o.value = inp.value; o.classList.toggle('set', inp.classList.contains('set')); o.classList.toggle('sug', inp.classList.contains('sug'));
     });
+    if (f === 'code') document.querySelectorAll('[data-codetxt="' + sid + '"]').forEach(function (el) { el.textContent = bankText(inp.value); });
     var u = unitOf(view), x = u && unitStudents(u).filter(function (q) { return q.st.id === sid; })[0];
     if (x) {
       var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), k = termK(u, x, p, termTests(u, p, stats).list), t = termTotal(k, row);
@@ -5945,6 +6010,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     else if (a === 'termnav') termNav(+b.getAttribute('data-d'));
     else if (a === 'termonly') { view.termOnly = !view.termOnly; render(); }
+    else if (a === 'termbank') openBank();
+    else if (a === 'termlock') { var lu = unitOf(view); if (lu && confirm('לנעול את הציונים של ' + lu.name + ' ב' + periodInfo(termPeriod())[1] + '?\nהציונים יוקפאו כמו שהם עכשיו, ושינויים מאוחרים בנוכחות או במבחנים לא ישנו אותם. אפשר לפתוח את הנעילה בכל רגע.')) termDoLock(lu); }
+    else if (a === 'termunlock') { var uu = unitOf(view); if (uu && confirm('לפתוח את הנעילה? הציונים יחושבו שוב לפי הנתונים העדכניים, ומה שהזנת ידנית נשאר.')) { termBox().tests[termLockKey(uu)] = { on: false, u: Date.now() }; attTouch(); render(); } }
     else if (a === 'termclose') { view.termSel = null; render(); }
     else if (a === 'termtest') termToggleTest(b.getAttribute('data-t'));
     else if (a === 'termauto') { var tu = unitOf(view); if (tu) { termBox().tests[unitKey(tu)] = { list: null, u: Date.now() }; attTouch(); render(); } }
