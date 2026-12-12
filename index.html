@@ -990,7 +990,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .ttotrow{background:rgba(46,134,222,.08)}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T12:10:46.469Z";</script>
+<script>window.__BUILT_AT="2026-12-12T12:12:33.287Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4540,14 +4540,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return '<input class="tinput' + (wide ? ' code' : '') + (has ? ' set' : sug ? ' sug' : '') + '"' + (sug || (!wide && ph !== '' && ph !== null && ph !== undefined) ? ' data-sug="' + ph + '"' : '') + ' data-f="' + f + '" data-sid="' + x.st.id + '" data-cid="' + x.c.id + '"' +
           (wide ? ' autocomplete="off"' : ' inputmode="decimal" autocomplete="off"') + ' enterkeyhint="next" value="' + (val === undefined || val === null ? '' : esc(String(val))) + '" placeholder="' + (ph === null || ph === undefined ? '' : ph) + '"' + (max ? ' data-max="' + max + '"' : '') + '>';
       };
-      var info = function (f, txt) { return '<button class="tinfo" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
-      return '<tr data-sid="' + x.st.id + '"><td class="tname"><button class="tnwrap" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
+      var info = function (f, txt) { return '<button class="tinfo" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
+      return '<tr data-sid="' + x.st.id + '"><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
         '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div></div></button></td>' +
-        '<td class="tnum"><button class="tcellbtn" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
+        '<td class="tnum"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
         '<td>' + inp('uni', row.uni, k.uniS, TERM_W.uni) + info('uni', 'פירוט') + '</td>' +
         '<td>' + inp('att', row.att, k.attS, TERM_W.att) + info('att', 'פירוט') + '</td>' +
         '<td>' + inp('stud', row.stud, '', TERM_W.stud) + '</td>' +
-        '<td class="ttot"><button class="tcellbtn" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button></td>' +
+        '<td class="ttot"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all" data-tot="' + x.st.id + '">' + (tot === null ? '—' : tot) + '</button></td>' +
         '<td>' + inp('code', row.code, 'קוד', 0, true) + '</td></tr>';
     }).join('');
     h += '<div class="section-title">' + periodInfo(p)[1] + '</div>' +
@@ -4618,11 +4618,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (e.target.classList && e.target.classList.contains('tinput')) termSave(e.target);
     if (e.target.id === 'term-cut') { termBox().tests._meta = { cut: e.target.value || '', u: Date.now() }; attTouch(); render(); }
   });
+  // מקלדת: Enter / חץ למטה = התלמיד הבא באותה עמודה, חץ למעלה = הקודם, Tab = העמודה הבאה אצל אותו תלמיד
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('tinput')) return;
-    e.preventDefault(); var f = e.target.getAttribute('data-f'), all = Array.from(document.querySelectorAll('.tinput[data-f="' + f + '"]')), i = all.indexOf(e.target);
-    if (all[i + 1]) all[i + 1].focus(); else e.target.blur();
+    var t = e.target; if (!t.classList || !(t.classList.contains('tinput') || t.classList.contains('minput'))) return;
+    var dir = e.key === 'ArrowDown' || e.key === 'Enter' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!dir) return;
+    if (t.classList.contains('minput') && e.key === 'Enter') return; // לעמודת הציונים הידנית יש טיפול משלה ב-Enter
+    e.preventDefault();
+    var sel = t.classList.contains('tinput') ? '.tinput[data-f="' + t.getAttribute('data-f') + '"]' : '.minput', all = Array.from(document.querySelectorAll(sel)), i = all.indexOf(t), nx = all[i + dir];
+    if (nx) { nx.focus(); nx.select(); } else if (e.key === 'Enter') t.blur();
   });
+  document.addEventListener('focusin', function (e) { var t = e.target; if (t.classList && (t.classList.contains('tinput') || t.classList.contains('minput'))) setTimeout(function () { try { t.select(); } catch (x) {} }, 0); });
   function termToggleTest(tn) {
     var u = unitOf(view); if (!u) return; var p = termPeriod(), stats = termTestStats(u, periodInfo(p)[2]), cur = termTests(u, p, stats).list.slice(), i = cur.indexOf(tn);
     if (i >= 0) cur.splice(i, 1); else cur.push(tn);
