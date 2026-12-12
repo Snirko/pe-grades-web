@@ -1077,9 +1077,10 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .termtbl tbody tr:hover:not(:focus-within) td{background:rgba(46,134,222,.04)}
 .termtbl tbody tr:hover:not(:focus-within) td.tname{background:#f6f9ff}
 @media (prefers-color-scheme: dark){.termtbl tbody tr:focus-within td{background:#18263f}.termtbl tbody tr:focus-within td.tname{background:#1d2f4f}.termtbl tbody tr:hover:not(:focus-within) td.tname{background:#1f2236}}
+.tinput.bad{border-color:#e74c3c!important;background:#fdecea!important;color:#c0392b!important}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T15:13:20.694Z";</script>
+<script>window.__BUILT_AT="2026-12-12T15:21:56.891Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4861,14 +4862,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $sheet.innerHTML = h + '</div>'; $sheet.classList.remove('hidden');
     $sheet.onclick = function (e) { if (e.target === $sheet || e.target.closest('[data-sact=close]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; } };
   }
-  function termSave(inp) {
+  // live=true: שמירה תוך כדי הקלדה (בלי לגעת במה שכתוב במשבצת); live=false: ביציאה מהמשבצת
+  function termSave(inp, live) {
     var f = inp.getAttribute('data-f'), sid = inp.getAttribute('data-sid'), b = termBox();
     var raw = inp.value.trim(), row = b.rows[sid] = b.rows[sid] || {};
+    if (live && raw === '') return; // מחיקה מטופלת ביציאה מהמשבצת (אז חוזרת ההצעה)
     if (f !== 'code' && raw !== '') {
       var v = Number(raw.replace(',', '.')), max = Number(inp.getAttribute('data-max'));
-      if (isNaN(v) || v < 0 || (max && v > max)) { toast('מספר בין 0 ל-' + max); inp.value = row[f] === undefined ? '' : row[f]; return; }
+      var bad = isNaN(v) || v < 0 || (max && v > max);
+      inp.classList.toggle('bad', !!bad);
+      if (bad) { if (live) return; toast('מספר בין 0 ל-' + max); inp.value = row[f] === undefined ? (inp.getAttribute('data-sug') || '') : row[f]; inp.classList.remove('bad'); return; }
       raw = v;
     }
+    if (raw === row[f]) { if (!live) termRefreshSummary(sid); return; }
     if (raw === '') delete row[f]; else row[f] = raw;
     row.u = Date.now(); attTouch();
     var sg = inp.getAttribute('data-sug');
@@ -4888,9 +4894,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         var old = cell.parentNode.querySelector('.tprev'); if (old) old.outerHTML = prevTag(pv, t);
       });
     }
+    termRefreshSummary(sid);
   }
+  // מעדכן את הגרף, המונה, שורת הממוצע וסימוני התלמיד – בלי לצייר את הטבלה מחדש (הפוקוס נשאר במשבצת)
+  function termRefreshSummary(sid) {
+    var u = unitOf(view); if (!u || view.tab !== 'term') return;
+    var tmp = document.createElement('div'); tmp.innerHTML = termHtml(u);
+    [['.ttool', '.ttool'], ['.termtbl tr.tavg', '.termtbl tr.tavg']].forEach(function (pr) {
+      var a = document.querySelector(pr[0]), b2 = tmp.querySelector(pr[1]); if (a && b2) a.outerHTML = b2.outerHTML;
+    });
+    if (sid) {
+      var nr = tmp.querySelector('.termtbl tr[data-sid="' + sid + '"] .tnwrap'), or = document.querySelector('.termtbl tr[data-sid="' + sid + '"] .tnwrap');
+      if (nr && or) or.innerHTML = nr.innerHTML;
+      var pf = document.querySelector('#termpanel .tflags'), np = document.createElement('div');
+      if (view.termSel === sid && document.getElementById('termpanel')) {
+        np.innerHTML = termPanelHtml(u, sid); var nf = np.querySelector('.tflags');
+        if (pf && nf) pf.outerHTML = nf.outerHTML; else if (pf && !nf) pf.remove(); else if (!pf && nf) { var hd = document.querySelector('#termpanel .tphead'); if (hd) hd.insertAdjacentHTML('afterend', nf.outerHTML); }
+      }
+    }
+  }
+  var termLiveT = null;
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.classList || !t.classList.contains('tinput')) return;
+    clearTimeout(termLiveT); termLiveT = setTimeout(function () { termSave(t, true); }, 350);
+  });
   document.addEventListener('change', function (e) {
-    if (e.target.classList && e.target.classList.contains('tinput')) termSave(e.target);
+    if (e.target.classList && e.target.classList.contains('tinput')) { clearTimeout(termLiveT); termSave(e.target); }
     if (e.target.id === 'term-sort') { view.termSort = e.target.value; render(); return; }
     if (e.target.id === 'term-cut') { termBox().tests._meta = { cut: e.target.value || '', u: Date.now() }; attTouch(); render(); }
   });
