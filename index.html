@@ -1086,7 +1086,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.tsug,.tsugl{background:#3a3210;color:#f5d76e}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T16:41:28.056Z";</script>
+<script>window.__BUILT_AT="2026-12-12T20:28:08.141Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -4643,9 +4643,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   var DEFAULT_BANK = [
     { code: '40', text: 'הנך מצטיין בחינוך גופני!' },
     { code: '41', text: 'פטור מחינוך גופני' },
-    { code: '45', text: 'עליך לשתף פעולה עם חבריך בשיעור חינוך גופני' }
+    { code: '45', text: 'עליך לשתף פעולה עם חבריך בשיעור חינוך גופני' },
+    { code: '46', text: 'עליך להיות פעיל ולגלות מוטיבציה בשיעורי חינוך גופני' }
   ];
-  function bankList() { return data.commentBank && data.commentBank.length ? data.commentBank : DEFAULT_BANK; }
+  // הבנק = הקודים של בית הספר + מה שנוסף בחלון "בנק הערות" (קוד שהוגדר שם גובר)
+  function bankList() {
+    var own = data.commentBank || [], out = own.slice();
+    DEFAULT_BANK.forEach(function (b) { if (!own.some(function (o) { return String(o.code) === b.code; })) out.push(b); });
+    return out.sort(function (a, b) { return String(a.code).localeCompare(String(b.code), 'he', { numeric: true }); });
+  }
   function bankFind(re) { return bankList().filter(function (b) { return re.test(b.text); })[0]; }
   // הצעת קודים לפי הנתונים של התלמיד בתקופה
   function termSuggestCodes(k, x, tot) {
