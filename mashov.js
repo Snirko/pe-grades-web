@@ -135,9 +135,14 @@
       var gid = groups[t.group], tag = t.name + ' · ' + t.group;
       if (!gid) { log('✗ ' + tag + ': הקבוצה לא נמצאה במשוב', '#c0392b'); testsOk = false; return; }
       var evId;
-      var findEv = function () { return get('groups/' + gid + '/gradingEvents').then(function (evs) { var m = evs.filter(function (e) { return norm(e.gradingEventName) === norm(t.name); }).sort(function (a, b) { return b.id - a.id; }); return m[0]; }); };
+      // אותו מבחן בשמות שונים: "ריצת 60 מ'" = "ריצת 60 מטר", "ריצת 10X4" = "10x4", "ריצת 1000" = "ריצת 1000 מטר"
+      var evKey = function (nm) { return norm(nm).toLowerCase().split(' ').filter(function (w) { return w && w !== 'ריצת' && w !== 'ריצה' && w !== 'מטר' && w !== 'מ' && w !== 'מ׳'; }).join(''); };
+      var findEv = function () { return get('groups/' + gid + '/gradingEvents').then(function (evs) {
+        var ex = evs.filter(function (e) { return norm(e.gradingEventName) === norm(t.name); });
+        var m = ex.length ? ex : evs.filter(function (e) { return e.gradeTypeId === TEST_TYPE && evKey(e.gradingEventName) === evKey(t.name); });
+        return m.sort(function (a, b) { return b.id - a.id; })[0]; }); };
       return findEv().then(function (ev) {
-        if (ev) return ev;
+        if (ev) { if (norm(ev.gradingEventName) !== norm(t.name)) log('↔ ' + tag + ' = "' + ev.gradingEventName + '" במשוב'); return ev; }
         var d = t.date + 'T00:00:00';
         return api('PUT', 'groups/' + gid + '/gradingEvents', { eDate: d, gradingEventComponents: [], groupId: gid, rate: TEST_RATE, showRateInStudents: false, showComponentsInStudents: false, isDraft: false, creatorId: me, name: t.name, visibleFrom: d, gradeType: TEST_TYPE, gradingEventSkills: [] })
           .then(findEv).then(function (e2) { if (!e2) throw new Error('האירוע לא נוצר'); log('＋ נוצר אירוע ציון: ' + tag); return e2; });

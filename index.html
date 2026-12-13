@@ -1107,7 +1107,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.banner.ghwarn{background:#3b2a12}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-13T15:17:41.869Z";</script>
+<script>window.__BUILT_AT="2026-12-13T15:21:43.849Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -5807,7 +5807,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   // ---------- שליחה ישירה למשוב (גרסת המחשב): נתונים מובנים ללוח, והסימנייה במשוב ממלאת אותם ----------
   var MASHOV_HOME = 'https://web.mashov.info/teachers/main/dashboard';
-  var MASHOV_BM = "javascript:(function(){var s=document.createElement('script');s.src='https://snirko.github.io/pe-grades-web/mashov.js?t='+Date.now();document.body.appendChild(s);})();";
+  // הסימנייה מכילה את כל הקוד: משוב חוסם טעינת סקריפטים מאתרים אחרים, אבל סימנייה עצמה רצה (כרום לא מחיל עליה את המדיניות)
+  function mashovBmHref() {
+    return fetch('mashov.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (code) {
+      code = code.replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '').replace(/^\s*\/\/.*$/gm, '').replace(/\n\s+/g, '\n');
+      return 'javascript:' + encodeURIComponent(code);
+    });
+  }
   function mashovPayload(all) {
     var sem = data.semester, since = all ? 0 : gradesSentAt(sem), t0 = Date.now(), lessons = [], tests = [];
     var nameOf = function (st) { ensureNames(st); return (st.last + ' ' + (st.first || '')).trim(); };
@@ -5873,8 +5879,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $sheet.innerHTML = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>סימנייה לשליחה למשוב</h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
       '<div class="list"><div class="row"><div class="grow"><div class="meta" style="line-height:1.7">פעם אחת: גוררים עם העכבר את הכפתור הכחול לסרגל הסימניות של כרום (אם הסרגל מוסתר: Ctrl+Shift+B).<br>' +
       'מאז, בכל שליחה: לוחצים עליה כשאתם בתוך משוב. היא לא תוסף – רק סימנייה שמריצה את המילוי באתר משוב, בהתחברות שלכם.</div>' +
-      '<div style="text-align:center;margin:16px 0"><a class="btn primary" style="display:inline-block;text-decoration:none;cursor:grab" href="' + esc(MASHOV_BM) + '" data-bm>📤 שליחה למשוב</a></div></div></div></div></div>';
+      '<div style="text-align:center;margin:16px 0"><a class="btn primary" style="display:inline-block;text-decoration:none;cursor:grab;opacity:.5" href="#" data-bm>טוען…</a></div>' +
+      '<div class="meta">כשמעדכנים את האפליקציה בעתיד, ייתכן שאבקש לגרור את הסימנייה מחדש (ולמחוק את הישנה).</div></div></div></div></div>';
     $sheet.classList.remove('hidden');
+    mashovBmHref().then(function (href) { var a = $sheet.querySelector('[data-bm]'); if (!a) return; a.href = href; a.textContent = '📤 שליחה למשוב'; a.style.opacity = 1; },
+      function () { var a = $sheet.querySelector('[data-bm]'); if (a) a.textContent = 'הטעינה נכשלה – נסו שוב'; });
     $sheet.onchange = null;
     $sheet.onclick = function (e) {
       if (e.target.closest('[data-bm]')) { e.preventDefault(); toast('גוררים את הכפתור לסרגל הסימניות – לא לוחצים עליו כאן', 3000); return; }
