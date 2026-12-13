@@ -1107,7 +1107,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.banner.ghwarn{background:#3b2a12}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-13T15:21:43.849Z";</script>
+<script>window.__BUILT_AT="2026-12-13T15:23:47.770Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -5880,13 +5880,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<div class="list"><div class="row"><div class="grow"><div class="meta" style="line-height:1.7">פעם אחת: גוררים עם העכבר את הכפתור הכחול לסרגל הסימניות של כרום (אם הסרגל מוסתר: Ctrl+Shift+B).<br>' +
       'מאז, בכל שליחה: לוחצים עליה כשאתם בתוך משוב. היא לא תוסף – רק סימנייה שמריצה את המילוי באתר משוב, בהתחברות שלכם.</div>' +
       '<div style="text-align:center;margin:16px 0"><a class="btn primary" style="display:inline-block;text-decoration:none;cursor:grab;opacity:.5" href="#" data-bm>טוען…</a></div>' +
-      '<div class="meta">כשמעדכנים את האפליקציה בעתיד, ייתכן שאבקש לגרור את הסימנייה מחדש (ולמחוק את הישנה).</div></div></div></div></div>';
+      '<div class="meta" style="line-height:1.7"><b>אם הגרירה לא עובדת:</b> 1. לוחצים כאן "העתקת הסימנייה". 2. לוחצים קליק ימני על סרגל הסימניות ← "הוספת דף…" (Add page). 3. בשם כותבים "שליחה למשוב", ובשדה הכתובת (URL) מוחקים הכול ומדביקים (Ctrl+V). 4. שמירה.</div>' +
+      '<div style="text-align:center;margin:12px 0"><button class="btn secondary" data-bmcopy>📋 העתקת הסימנייה</button></div>' +
+      '<div class="meta">כשמעדכנים את האפליקציה בעתיד, ייתכן שאבקש להחליף את הסימנייה (ולמחוק את הישנה).</div></div></div></div></div>';
     $sheet.classList.remove('hidden');
     mashovBmHref().then(function (href) { var a = $sheet.querySelector('[data-bm]'); if (!a) return; a.href = href; a.textContent = '📤 שליחה למשוב'; a.style.opacity = 1; },
       function () { var a = $sheet.querySelector('[data-bm]'); if (a) a.textContent = 'הטעינה נכשלה – נסו שוב'; });
     $sheet.onchange = null;
     $sheet.onclick = function (e) {
       if (e.target.closest('[data-bm]')) { e.preventDefault(); toast('גוררים את הכפתור לסרגל הסימניות – לא לוחצים עליו כאן', 3000); return; }
+      if (e.target.closest('[data-bmcopy]')) {
+        mashovBmHref().then(function (href) { return navigator.clipboard.writeText(href); }).then(function () { toast('הועתק – עכשיו "הוספת דף" בסרגל הסימניות והדבקה בשדה הכתובת', 4000); }, function () { toast('ההעתקה נכשלה – נסו שוב', 3000); });
+        return;
+      }
       if (e.target === $sheet || e.target.closest('[data-sact]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; }
     };
   }
