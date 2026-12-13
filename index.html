@@ -1107,7 +1107,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 @media (prefers-color-scheme: dark){.banner.ghwarn{background:#3b2a12}}
 
 </style>
-<script>window.__BUILT_AT="2026-12-12T22:35:44.051Z";</script>
+<script>window.__BUILT_AT="2026-12-13T15:17:41.869Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -5446,7 +5446,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function reportsHome() {
     return '<div class="top"><div class="top-row"><h1>דוחות<div class="h2sub">' + SEM[data.semester] + '</div></h1>' + gearBtn() + '</div>' + sectorSwitch() + '</div><div class="page"><div class="list">' +
       REPORTS.map(function (r) { return '<button class="row rprow" data-act="rep" data-k="' + r[0] + '"><span class="rpic">' + r[1] + '</span><div class="grow"><div class="title">' + r[2] + '</div><div class="meta">' + r[3] + '</div></div><span class="chev">‹</span></button>'; }).join('') +
-      '</div><div style="height:12px"></div><button class="btn primary block" data-act="mashov-grades">📤 שליחה למשוב – ציונים ונוכחות חדשים</button>' +
+      '</div><div style="height:12px"></div>' + (Native.isNative ? '' : '<button class="btn primary block" data-act="mashov-direct">🚀 שליחה ישירה למשוב – ציונים ונוכחות חדשים</button>' +
+        '<div class="sub" style="margin:6px 4px 12px;text-align:center"><button class="linkbtn" data-act="mashov-direct-all">שליחת הכול ישירות</button> · <button class="linkbtn" data-act="mashov-receipt">📥 קליטת אישור</button> · <button class="linkbtn" data-act="mashov-bm">התקנת הסימנייה במשוב</button></div>') +
+      '<button class="btn ' + (Native.isNative ? 'primary' : 'secondary') + ' block" data-act="mashov-grades">📤 שליחה למשוב – ציונים ונוכחות חדשים</button>' +
       '<div class="sub" style="margin:6px 4px;text-align:center">נשלח לאחרונה: ' + (gradesSentAt(data.semester) ? fmtTs(gradesSentAt(data.semester)) : 'עוד לא נשלח') + ' · <button class="linkbtn" data-act="mashov-grades-all">שליחת הכול</button> · <button class="linkbtn" data-act="mashov-receipt">קליטת אישור</button></div>' +
       '<button class="btn secondary block" data-act="fill-nt" style="margin-top:10px">0️⃣ השלמת "לא נבחן" בכל המבחנים</button>' +
       '<div class="sub" style="margin:6px 4px;text-align:center">בכל מבחן שיש בו לפחות תוצאה אחת: מי שריק מקבל 0 / 999 (לא נבחן)</div>' +
@@ -5803,6 +5805,82 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       });
     }, function () { toast('השיתוף לא הצליח', 2500); });
   }
+  // ---------- שליחה ישירה למשוב (גרסת המחשב): נתונים מובנים ללוח, והסימנייה במשוב ממלאת אותם ----------
+  var MASHOV_HOME = 'https://web.mashov.info/teachers/main/dashboard';
+  var MASHOV_BM = "javascript:(function(){var s=document.createElement('script');s.src='https://snirko.github.io/pe-grades-web/mashov.js?t='+Date.now();document.body.appendChild(s);})();";
+  function mashovPayload(all) {
+    var sem = data.semester, since = all ? 0 : gradesSentAt(sem), t0 = Date.now(), lessons = [], tests = [];
+    var nameOf = function (st) { ensureNames(st); return (st.last + ' ' + (st.first || '')).trim(); };
+    mashovNewLessons(all).forEach(function (L) {
+      var sl = slotTime(L);
+      Lcids(L).forEach(function (cid) {
+        var c = cls(cid); if (!c) return;
+        var marks = [];
+        lessonPeople(L).forEach(function (x) {
+          if (x.c !== c) return;
+          var ev = []; eventsOf(markOf(L, x.st.id)).forEach(function (k) { var col = MASHOV_COL[k]; if (col && ev.indexOf(col) < 0) ev.push(col); });
+          if (ev.length) marks.push({ n: nameOf(x.st), ev: ev });
+        });
+        lessons.push({ id: L.id, group: mashovGroupName(c.name), date: L.date, lesson: sl ? sl.i + 1 : null, cancelled: !!L.cancelled, marks: marks });
+      });
+    });
+    var tsOf = function (st, tn) { return (st.ts && st.ts[sem] && st.ts[sem][tn]) || 0; };
+    data.classes.forEach(function (c) {
+      AT(c).forEach(function (t) {
+        var rows = [], last = null;
+        liveStudents(c).forEach(function (st) {
+          var v = R(st)[t.name]; if (isBlank(v)) return;
+          if (since && tsOf(st, t.name) <= since) return;
+          if (Engine.isPlaceholder(v)) { rows.push({ n: nameOf(st), g: 0, c: 'לא נבחן' }); return; }
+          var g = gradeOf(c, st, t.name); if (g === null || g === undefined) return;
+          rows.push({ n: nameOf(st), g: g, c: String(fmt(v)) });
+          (((st.hist || {})[sem] || {})[t.name] || []).forEach(function (e) { if (e.x) return; var d = histDate(e); if (d && (!last || d > last)) last = d; });
+        });
+        if (rows.length) tests.push({ group: mashovGroupName(c.name), name: t.name, date: ymd(last || new Date()), rows: rows });
+      });
+    });
+    return { app: 'pe-grades', kind: 'mashov-send', v: 1, t0: t0, sem: sem, lessons: lessons, tests: tests };
+  }
+  function mashovDirect(all) {
+    autoFillNotTested(true);
+    var p = mashovPayload(all);
+    if (!p.lessons.length && !p.tests.length) return toast(all ? 'אין ציונים ונוכחות לשליחה במחצית הזו' : 'אין ציונים או נוכחות חדשים מאז השליחה האחרונה (' + fmtTs(gradesSentAt(data.semester)) + ')', 3000);
+    var nL = {}; p.lessons.forEach(function (l) { nL[l.id] = 1; }); nL = Object.keys(nL).length;
+    var nR = 0; p.tests.forEach(function (t) { nR += t.rows.length; });
+    var go = function () {
+      window.open(MASHOV_HOME, 'mashov');
+      $sheet.innerHTML = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>שליחה ישירה למשוב</h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
+        '<div class="list"><div class="row"><div class="grow"><div class="title">הועתקו ' + nL + ' שיעורים ו-' + p.tests.length + ' מבחנים (' + nR + ' ציונים)</div>' +
+        '<div class="meta" style="line-height:1.7">1. בלשונית של משוב שנפתחה (מחוברים) – לוחצים על הסימנייה <b>📤 שליחה למשוב</b>.<br>2. בחלון שנפתח שם – "שליחה למשוב", ובסוף "העתקת האישור".<br>3. חוזרים לכאן ולוחצים "קליטת אישור" – רק מה שבאמת הוזן מסומן ✓.</div></div></div></div>' +
+        '<div style="height:12px"></div><button class="btn primary block" data-sact="rcpt">📥 קליטת אישור</button>' +
+        '<div class="sub" style="margin:8px 4px;text-align:center">עוד אין סימנייה? <button class="linkbtn" data-sact="bm">התקנת הסימנייה</button></div></div>';
+      $sheet.classList.remove('hidden');
+      $sheet.onchange = null;
+      $sheet.onclick = function (e) {
+        var b = e.target.closest('[data-sact]'); if (e.target !== $sheet && !b) return;
+        var a = b ? b.getAttribute('data-sact') : 'close';
+        $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null;
+        if (a === 'rcpt') mashovReceipt();
+        else if (a === 'bm') mashovBookmarkSheet();
+      };
+    };
+    var text = JSON.stringify(p);
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject()).then(go, function () {
+      prompt('ההעתקה האוטומטית לא הצליחה. מעתיקים את הטקסט הזה (Ctrl+C) ואז OK:', text); go();
+    });
+  }
+  function mashovBookmarkSheet() {
+    $sheet.innerHTML = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>סימנייה לשליחה למשוב</h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
+      '<div class="list"><div class="row"><div class="grow"><div class="meta" style="line-height:1.7">פעם אחת: גוררים עם העכבר את הכפתור הכחול לסרגל הסימניות של כרום (אם הסרגל מוסתר: Ctrl+Shift+B).<br>' +
+      'מאז, בכל שליחה: לוחצים עליה כשאתם בתוך משוב. היא לא תוסף – רק סימנייה שמריצה את המילוי באתר משוב, בהתחברות שלכם.</div>' +
+      '<div style="text-align:center;margin:16px 0"><a class="btn primary" style="display:inline-block;text-decoration:none;cursor:grab" href="' + esc(MASHOV_BM) + '" data-bm>📤 שליחה למשוב</a></div></div></div></div></div>';
+    $sheet.classList.remove('hidden');
+    $sheet.onchange = null;
+    $sheet.onclick = function (e) {
+      if (e.target.closest('[data-bm]')) { e.preventDefault(); toast('גוררים את הכפתור לסרגל הסימניות – לא לוחצים עליו כאן', 3000); return; }
+      if (e.target === $sheet || e.target.closest('[data-sact]')) { $sheet.classList.add('hidden'); $sheet.innerHTML = ''; $sheet.onclick = null; }
+    };
+  }
   function mashovSend() {
     var r = mashovWeekText(view.off || 0);
     if (!r.n) return toast('אין שיעורים עם נוכחות בשבוע הזה', 2500);
@@ -5810,9 +5888,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   // קליטת האישור ש-Claude שולח אחרי מילוי משוב: מסמן רק את השיעורים שבאמת הוזנו
   // פורמט: שורה לכל שיעור "#<מזהה> ✓" (אפשר "✓ חוץ מ: שם, שם") או "#<מזהה> ✗"
-  function mashovReceipt() {
-    var txt = prompt('הדבק כאן את הודעת האישור ש-Claude שלח אחרי מילוי משוב:');
+  function mashovReceipt(txt) {
+    if (txt === undefined && !Native.isNative && navigator.clipboard && navigator.clipboard.readText) {
+      return navigator.clipboard.readText().then(function (t) { mashovReceipt(/#[A-Za-z0-9_-]{2,}|GRADES/.test(t || '') ? t : null); }, function () { mashovReceipt(null); });
+    }
+    if (!txt) txt = prompt('הדבק כאן את הודעת האישור (מ-Claude או מהסימנייה במשוב):');
     if (!txt) return;
+    var gm = txt.match(/GRADES\s*(✓|✗)\s*(\d{10,})?/), gOk = gm && gm[1] === '✓' && gm[2];
+    if (gOk) { data.mashovGradesAt = data.mashovGradesAt || {}; data.mashovGradesAt[data.semester] = { t: +gm[2] }; }
     var md = data.mashovDone = data.mashovDone || {}, t = Date.now(), nL = 0, nE = 0, skipped = 0, unknown = 0;
     // חלון ההדבקה של iOS הוא שורה אחת ומוחק את ירידות השורה – לכן מפרקים לפי "#מזהה" ולא לפי שורות
     txt.split(/(?=#[A-Za-z0-9_-]{2,})/).forEach(function (line) {
@@ -5830,7 +5913,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       });
     });
     attTouch(); render();
-    alert('סומנו כהוזנו במשוב: ' + nL + ' שיעורים (' + nE + ' אירועים)' + (skipped ? '\nלא הוזנו (נשארו לא מסומנים): ' + skipped : '') + (unknown ? '\nשיעורים שלא נמצאו באפליקציה: ' + unknown : ''));
+    alert('סומנו כהוזנו במשוב: ' + nL + ' שיעורים (' + nE + ' אירועים)' + (skipped ? '\nלא הוזנו (נשארו לא מסומנים): ' + skipped : '') + (unknown ? '\nשיעורים שלא נמצאו באפליקציה: ' + unknown : '') +
+      (gm ? (gOk ? '\nהציונים סומנו כנשלחו למשוב (' + fmtTs(+gm[2]) + ')' : '\nחלק מהציונים לא הוזנו – הם יישלחו שוב בפעם הבאה') : ''));
   }
   function shareReport() {
     var top = document.querySelector('.top h2'), page = document.querySelector('.page.rep'); if (!page) return;
@@ -6308,6 +6392,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (a === 'newlesson') newLesson();
     else if (a === 'mashov-send') mashovSend();
     else if (a === 'mashov-receipt') mashovReceipt();
+    else if (a === 'mashov-direct') mashovDirect(false);
+    else if (a === 'mashov-direct-all') mashovDirect(true);
+    else if (a === 'mashov-bm') mashovBookmarkSheet();
     else if (a === 'mashov-grades') mashovSendGrades(false);
     else if (a === 'fill-nt') fillNotTestedNow();
     else if (a === 'mashov-grades-all') mashovSendGrades(true);
