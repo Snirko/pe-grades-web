@@ -83,7 +83,11 @@
     var me, groups = {}, achvas = {}, history = {};
     var out = [], lessonRes = {}, testsOk = true;
     log('מתחבר למשוב…');
-    return get('user/details').then(function (u) {
+    return get('user/details').then(function (u) { try { localStorage.setItem('__peMe', u.userId); } catch (e) {} return u; }, function (e) {
+      var c = localStorage.getItem('__peMe'); if (c) return { userId: c };
+      var m = location.pathname.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/); if (m) return { userId: m[0] };
+      throw new Error('לא הצלחתי לזהות את המשתמש. פתחו במשוב "הזנת נתוני שיעור" ולחצו שוב על הסימנייה.');
+    }).then(function (u) {
       me = u.userId;
       return Promise.all([get('teachers/' + me + '/groups'), get('teachers/' + me + '/achvas'), get('teachers/' + me + '/lessons/history')]);
     }).then(function (r) {
