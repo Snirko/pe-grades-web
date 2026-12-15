@@ -1109,7 +1109,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .hctag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip,rgba(127,127,127,.14));border-radius:6px;padding:0 5px;margin-inline-start:4px;vertical-align:1px;line-height:16px}
 
 </style>
-<script>window.__BUILT_AT="2026-12-15T07:12:42.660Z";</script>
+<script>window.__BUILT_AT="2026-12-15T07:13:59.349Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -5774,7 +5774,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     data.classes.forEach(function (c) {
       var list = p.groups[mashovGroupName(c.name)]; if (!list) return;
       liveStudents(c).forEach(function (st) {
-        var m = hcMatch(st, list);
+        var m = hcMatch(st, list), only = {}; list.forEach(function (x) { only[x[1]] = 1; }); only = Object.keys(only);
+        if (!m && only.length === 1) m = [null, only[0]]; // קבוצה של כיתה אחת – כולם מאותה כיתה
         if (!m) { miss.push(disp(st) + ' (' + c.name + ')'); return; }
         if (st.hc !== m[1]) { st.hc = m[1]; st.hcU = now; set++; }
       });
