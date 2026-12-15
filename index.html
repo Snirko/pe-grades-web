@@ -1108,8 +1108,14 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 
 .hctag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip,rgba(127,127,127,.14));border-radius:6px;padding:0 5px;margin-inline-start:4px;vertical-align:1px;line-height:16px}
 
+.jcell{background:rgba(31,157,85,.13)!important}
+.jmark{position:relative;display:inline-block}
+.jbadge{position:absolute;top:-6px;inset-inline-end:-8px;background:#1f9d55;color:#fff;border-radius:50%;width:13px;height:13px;font-size:9px;line-height:13px;text-align:center;font-weight:800;box-shadow:0 0 0 1.5px var(--card,#fff)}
+.jtag{display:inline-block;font-size:11px;font-weight:700;color:#1f7a46;background:rgba(31,157,85,.14);border-radius:6px;padding:0 6px;margin-inline-start:4px}
+.tlrow.jcell{background:transparent!important}
+
 </style>
-<script>window.__BUILT_AT="2026-12-15T07:30:34.008Z";</script>
+<script>window.__BUILT_AT="2026-12-15T07:41:33.487Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -3872,6 +3878,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (m.a === 'p') FLAGS.forEach(function (f) { if (m[f[0]]) h += '<span class="mk k-' + f[0] + '">' + f[1] + '</span>'; });
     return h;
   }
+  // חיסור/איחור שהמחנכת הצדיקה במשוב: סימון ירוק + לא נספר באחוזים
+  function justOf(st, L, m) { return { a: (m.a === 'a' || m.a === 's') && isJust(st, L, 'a'), lt: m.a === 'p' && m.lt && isJust(st, L, 'lt') }; }
+  function markJ(st, L, m) {
+    var j = justOf(st, L, m);
+    if (!j.a && !j.lt) return { h: markEmoji(m), cls: '', j: j };
+    return { h: '<span class="jmark">' + markEmoji(m) + '<b class="jbadge">✓</b></span>', cls: ' jcell', j: j, title: j.a ? 'חיסור מוצדק במשוב' : 'איחור מוצדק במשוב' };
+  }
   function markEmoji(m) { var e = EMO[m.a] || '✅'; if (m.a === 'p') FLAGS.forEach(function (f) { if (m[f[0]]) e += EMO[f[0]]; }); return e; }
   function attTouch() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 350); } // נוכחות לא נכנסת לקובץ האקסל
   // all=true: כולל תלמידים שלא משתתפים קבוע בשיעור הזה (הם לא מופיעים בהקראה ונחשבים נוכחים)
@@ -4057,20 +4070,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }).join('') + '<th>%</th><th>❌</th><th>🏃</th><th>⏰</th><th>😤</th></tr></thead><tbody>';
     var multi = u.cids.length > 1;
     h += unitStudents(u).map(function (x) {
-      var n = { a: 0, s: 0, lt: 0, ds: 0 }, cnt = 0;
+      var n = { a: 0, s: 0, lt: 0, ds: 0, j: 0 }, cnt = 0;
       var cells = cols.map(function (c) {
         var fut = c.date > today ? ' fut' : '';
         if (!c.L) return '<td class="' + (c.date <= today ? 'miss' : 'fut') + '">' + (c.date <= today ? '·' : '') + '</td>';
         if (c.L.cancelled) return '<td class="cx">🚫</td>';
         if (Lcids(c.L).indexOf(x.c.id) < 0) return '<td class="na"></td>';
-        cnt++; var m = markOf(c.L, x.st.id); if (n[m.a] !== undefined) n[m.a]++; if (m.a === 'p') { if (m.lt) n.lt++; if (m.ds) n.ds++; }
-        return '<td class="' + fut + '">' + markEmoji(m) + '</td>';
+        var m = markOf(c.L, x.st.id), mj = markJ(x.st, c.L, m);
+        if (mj.j.a) { n.j++; return '<td class="' + fut + mj.cls + '" title="' + mj.title + '">' + mj.h + '</td>'; }
+        cnt++; if (n[m.a] !== undefined) n[m.a]++; if (m.a === 'p') { if (m.lt && !mj.j.lt) n.lt++; if (m.ds) n.ds++; }
+        return '<td class="' + fut + mj.cls + '"' + (mj.title ? ' title="' + mj.title + '"' : '') + '>' + mj.h + '</td>';
       }).join('');
       var pct = cnt ? Math.round(100 * (cnt - n.a - n.s) / cnt) : '';
       return '<tr><td class="sticky" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '">' + esc(disp(x.st)) + hcTag(x.st) + exTag(x.st) + (multi ? ' <small>' + esc(x.c.name) + '</small>' : '') + '</td>' + cells +
         '<td><b>' + pct + '</b></td><td>' + (n.a || '') + '</td><td>' + (n.s || '') + '</td><td>' + (n.lt || '') + '</td><td>' + (n.ds || '') + '</td></tr>';
     }).join('');
-    return h + '</tbody></table></div>';
+    return h + '</tbody></table></div>' + (unitStudents(u).some(function (x) { return x.st.just && Object.keys(x.st.just).length; }) ? '<div class="sub" style="margin:6px 4px">✓ ירוק = חיסור/איחור שהמחנכת הצדיקה במשוב – לא נספר באחוזים ובציון</div>' : '');
   }
 
   function renderLesson() {
@@ -5553,8 +5568,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             var n = { a: 0, s: 0, lt: 0, ds: 0 }, held = 0;
             var cells = ls.map(function (L) {
               if (L.cancelled) return '<td class="cx">🚫</td>';
-              held++; var m = markOf(L, st.id); if (n[m.a] !== undefined) n[m.a]++; if (m.a === 'p') { if (m.lt) n.lt++; if (m.ds) n.ds++; }
-              return '<td>' + markEmoji(m) + '</td>';
+              var m = markOf(L, st.id), mj = markJ(st, L, m);
+              if (mj.j.a) return '<td class="jcell" title="' + mj.title + '">' + mj.h + '</td>';
+              held++; if (n[m.a] !== undefined) n[m.a]++; if (m.a === 'p') { if (m.lt && !mj.j.lt) n.lt++; if (m.ds) n.ds++; }
+              return '<td class="' + mj.cls + '"' + (mj.title ? ' title="' + mj.title + '"' : '') + '>' + mj.h + '</td>';
             }).join('');
             var pct = held ? Math.round(100 * (held - n.a - n.s) / held) : '';
             return '<tr><td class="sticky">' + esc(disp(st)) + hcTag(st) + '</td>' + cells + '<td><b>' + pct + '</b></td><td>' + (n.a || '') + '</td><td>' + (n.s || '') + '</td><td>' + (n.lt || '') + '</td><td>' + (n.ds || '') + '</td></tr>';
@@ -5697,9 +5714,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return '<tr><td>' + esc(t.name) + '</td><td>' + cell('א') + '</td><td>' + cell('ב') + '</td></tr>';
       }).join('') + '</tbody></table>';
     h += '<div class="section-title">כל השיעורים במחצית</div>' + (ls.length ? '<div class="list tl">' + ls.slice().reverse().map(function (L) {
-      var m = markOf(L, st.id), sl = slotTime(L);
-      return '<div class="tlrow"><span class="slt">' + fmtDate(L.date).replace(/\s\S+$/, '').replace(/^(\S+) /, '$1 ') + '</span><div class="grow">' +
-        (L.cancelled ? '🚫 <span class="meta">השיעור בוטל</span>' : markEmoji(m) + ' ' + attWord(m)) +
+      var m = markOf(L, st.id), sl = slotTime(L), mj = markJ(st, L, m);
+      return '<div class="tlrow' + mj.cls + '"><span class="slt">' + fmtDate(L.date).replace(/\s\S+$/, '').replace(/^(\S+) /, '$1 ') + '</span><div class="grow">' +
+        (L.cancelled ? '🚫 <span class="meta">השיעור בוטל</span>' : mj.h + ' ' + attWord(m) + (mj.title ? ' <span class="jtag">' + (mj.j.a ? 'חיסור מוצדק' : 'איחור מוצדק') + '</span>' : '')) +
         '<div class="meta">' + (sl ? 'שיעור ' + (sl.i + 1) + ' · ' : '') + esc(L.topic || '') + '</div></div></div>';
     }).join('') + '</div>' : '<div class="scale" style="text-align:center;padding:16px">אין שיעורים במחצית</div>');
     return h;
