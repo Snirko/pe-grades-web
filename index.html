@@ -1106,8 +1106,10 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .banner.ghwarn{background:#fff1e0;border-color:#f3b562}
 @media (prefers-color-scheme: dark){.banner.ghwarn{background:#3b2a12}}
 
+.hctag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip,rgba(127,127,127,.14));border-radius:6px;padding:0 5px;margin-inline-start:4px;vertical-align:1px;line-height:16px}
+
 </style>
-<script>window.__BUILT_AT="2026-12-14T12:30:44.345Z";</script>
+<script>window.__BUILT_AT="2026-12-15T07:12:42.660Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -2092,6 +2094,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         });
         // השתתפות קבועה בשיעורים: העדכון האחרון מנצח
         if ((is.skipU || 0) > (s.skipU || 0)) { s.skip = clone(is.skip || {}); s.skipU = is.skipU; st.details++; }
+        // כיתת אם (מהמשוב)
+        if ((is.hcU || 0) > (s.hcU || 0)) { s.hc = is.hc; s.hcU = is.hcU; st.details++; }
         if (takeFile) { s.row = is.row; s.num = is.num; }
         // תוצאות: לכל מבחן בנפרד, החדשה מנצחת
         SEMS.forEach(function (sem) {
@@ -2688,7 +2692,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h += '<div class="grid-wrap"><table class="grid"><thead><tr><th style="text-align:right">שם</th>' +
         AT(c).map(function (t) { return '<th>' + esc(t.name) + '</th>'; }).join('') + '</tr></thead><tbody>';
       students.forEach(function (s) {
-        h += '<tr data-act="student" data-sid="' + s.id + '"><td class="n">' + esc(disp(s)) + missHtml(s) + '</td>' + AT(c).map(function (t) {
+        h += '<tr data-act="student" data-sid="' + s.id + '"><td class="n">' + esc(disp(s)) + hcTag(s) + missHtml(s) + '</td>' + AT(c).map(function (t) {
           var ev = Engine.evaluate(data, c, s, t.name, cache), v = R(s)[t.name];
           return '<td><div class="gcell"' + (isEmpty(v) ? '' : ' data-act="ghist" data-sid="' + s.id + '" data-t="' + esc(t.name) + '"') + '>' + (isEmpty(v) ? emptyMark0(v, X) : gradeHtml(ev.grade) + '<span class="v">' + esc(fmt(v)) + '</span>') + '</div></td>';
         }).join('') + '</tr>';
@@ -2709,7 +2713,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h += '<div class="page" style="padding-bottom:40px"><div class="sub" style="margin:0 4px 8px">מקלידים תוצאה ולוחצים "הבא"/Enter. תוצאה חדשה נשמרת מיד; החלפה של תוצאה קיימת דורשת אישור; תוצאה חלשה מהקיימת נשמרת רק בהיסטוריה.</div><div class="list mlist">';
       students.forEach(function (s, i) {
         var v = R(s)[t.name], g = isBlank(v) ? null : Engine.evaluate(data, c, s, t.name, cache).grade;
-        h += '<div class="row mrowin" data-lp="' + s.id + '" data-lpc="' + c.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(s)) + exTag(s) + absTag(s) + '</div></div>' +
+        h += '<div class="row mrowin" data-lp="' + s.id + '" data-lpc="' + c.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(s)) + hcTag(s) + exTag(s) + absTag(s) + '</div></div>' +
           '<input class="minput" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-msid="' + s.id + '" value="' + (isEmpty(v) ? '' : esc(fmt(v))) + '" placeholder="' + (Engine.isPlaceholder(v) ? 'לא נבחן' : '—') + '">' +
           '<span class="mgrade" id="mg-' + s.id + '">' + gradeHtml(g) + '</span></div>';
       });
@@ -2791,13 +2795,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       // שורה קומפקטית בתוך קבוצת מבחן: שם + ✕ / תוצאה וציון
       var v1 = R(s)[only], sel1 = view.sel === s.id && view.selTest === only;
       return '<div role="button" class="st mgrow' + (sel1 ? ' sel' : '') + '" data-act="selt" data-sid="' + s.id + '" data-t="' + esc(only) + '"' + (sel1 ? ' id="st-' + s.id + '"' : '') + '>' +
-        '<span class="num">' + (i + 1) + '</span><span class="name">' + esc(disp(s)) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + '</span>' +
+        '<span class="num">' + (i + 1) + '</span><span class="name">' + esc(disp(s)) + hcTag(s) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + '</span>' +
         (isEmpty(v1) ? '<span class="val emptyv">' + emptyMark0(v1, X) + '</span>' : '<span class="val">' + esc(fmt(v1)) + '</span>' + gradeHtml(Engine.evaluate(data, c, s, only, cache).grade)) + '</div>';
     }
     if (multi()) {
       var on = view.sel === s.id && (!only || view.selTest === only);
       return '<div class="st stm' + (on ? ' sel' : '') + '"' + (on || !only ? ' id="st-' + s.id + '"' : '') + '>' +
-        '<span class="num">' + (i + 1) + '</span><div class="name"><div data-act="' + (only ? 'selt' : 'sel') + '" data-sid="' + s.id + '"' + (only ? ' data-t="' + esc(only) + '"' : '') + '>' + esc(disp(s)) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + '</div>' + chipsHtml(c, s, only) + '</div></div>';
+        '<span class="num">' + (i + 1) + '</span><div class="name"><div data-act="' + (only ? 'selt' : 'sel') + '" data-sid="' + s.id + '"' + (only ? ' data-t="' + esc(only) + '"' : '') + '>' + esc(disp(s)) + hcTag(s) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + '</div>' + chipsHtml(c, s, only) + '</div></div>';
     }
     var v = R(s)[t.name], ev = Engine.evaluate(data, c, s, t.name, cache), warn = suspicious(c, t.name, v), pd = pendingFor(c, s, t.name);
     var valCls = isEmpty(v) ? 'val emptyv' : Engine.parseNum(v) === null ? 'val text' : 'val';
@@ -2807,7 +2811,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       : '<span class="' + valCls + '">' + (isEmpty(v) ? emptyMark(v, X) : esc(fmt(v))) + '</span>' + (isEmpty(v) ? gradeHtml(ev.grade) : '<button class="gbtn" data-act="ghist" data-sid="' + s.id + '" data-t="' + esc(t.name) + '" aria-label="היסטוריה">' + gradeHtml(ev.grade) + '</button>');
     var ab = todayAbs()[s.id];
     return '<div role="button" class="st' + (view.sel === s.id ? ' sel' : '') + (pd ? ' pend' : '') + (ab === 'a' || ab === 's' ? ' absent' : '') + '" data-act="sel" data-sid="' + s.id + '" id="st-' + s.id + '">' +
-      '<span class="num">' + (i + 1) + '</span><span class="name">' + esc(disp(s)) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + missHtml(s) + '</span>' +
+      '<span class="num">' + (i + 1) + '</span><span class="name">' + esc(disp(s)) + hcTag(s) + absTag(s) + (s.notes ? ' <span class="note-tag">הערה</span>' : '') + missHtml(s) + '</span>' +
       (warn && !pd ? '<span class="warn-dot">' + esc(warn) + '</span>' : '') + valHtml + '</div>';
   }
 
@@ -3892,6 +3896,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     });
     return out;
   }
+  // כיתת האם של התלמיד (מהמשוב) – כי במקבצים יש תלמידים מכיתות שונות
+  function hcTag(st) { return st && st.hc ? ' <span class="hctag">' + esc(st.hc) + '</span>' : ''; }
   // "(משתתף חלקית)" / "(לא משתתף)" לפי סימוני ההשתתפות הקבועה במחצית הנוכחית
   function partTag(c, st) {
     var m = st.skip && st.skip[data.semester]; if (!m) return '';
@@ -3978,7 +3984,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           held.forEach(function (L) { var m = markOf(L, st.id); if (m.a !== 'p') n[m.a]++; FLAGS.forEach(function (f) { if (m[f[0]]) n[f[0]]++; }); });
           var tags = [['a', 'נעדר'], ['s', 'הבריז'], ['lt', 'איחור'], ['ds', 'הפרעה'], ['np', 'לא השתתף'], ['nu', 'ללא תלבושת'], ['ex', 'הצטיין']].filter(function (x) { return n[x[0]]; })
             .map(function (x) { return '<span class="atag t-' + x[0] + '">' + x[1] + ' ' + n[x[0]] + '</span>'; }).join('');
-          return '<button class="row" data-act="attstudent" data-lp="' + st.id + '" data-lpc="' + c.id + '" data-sid="' + st.id + '" data-cid="' + c.id + '"><div class="grow"><div class="title">' + esc(disp(st)) + '</div>' +
+          return '<button class="row" data-act="attstudent" data-lp="' + st.id + '" data-lpc="' + c.id + '" data-sid="' + st.id + '" data-cid="' + c.id + '"><div class="grow"><div class="title">' + esc(disp(st)) + hcTag(st) + '</div>' +
             '<div class="meta">' + (tags || (held.length ? 'נוכח בכל השיעורים' : '')) + '</div></div></button>';
         }).join('') + '</div>';
       });
@@ -4059,7 +4065,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return '<td class="' + fut + '">' + markEmoji(m) + '</td>';
       }).join('');
       var pct = cnt ? Math.round(100 * (cnt - n.a - n.s) / cnt) : '';
-      return '<tr><td class="sticky" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '">' + esc(disp(x.st)) + exTag(x.st) + (multi ? ' <small>' + esc(x.c.name) + '</small>' : '') + '</td>' + cells +
+      return '<tr><td class="sticky" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '">' + esc(disp(x.st)) + hcTag(x.st) + exTag(x.st) + (multi ? ' <small>' + esc(x.c.name) + '</small>' : '') + '</td>' + cells +
         '<td><b>' + pct + '</b></td><td>' + (n.a || '') + '</td><td>' + (n.s || '') + '</td><td>' + (n.lt || '') + '</td><td>' + (n.ds || '') + '</td></tr>';
     }).join('');
     return h + '</tbody></table></div>';
@@ -4094,7 +4100,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   function attRow(L, st, i) {
     var m = markOf(L, st.id), c0 = data.classes.filter(function (c) { return c.students.indexOf(st) >= 0; })[0];
-    return '<div class="arow a-' + m.a + '" id="ar-' + st.id + '"><div class="aname" data-lp="' + st.id + '" data-lpc="' + (c0 ? c0.id : '') + '"><span class="num">' + (i + 1) + '</span>' + esc(disp(st)) + exTag(st) + '</div>' +
+    return '<div class="arow a-' + m.a + '" id="ar-' + st.id + '"><div class="aname" data-lp="' + st.id + '" data-lpc="' + (c0 ? c0.id : '') + '"><span class="num">' + (i + 1) + '</span>' + esc(disp(st)) + hcTag(st) + exTag(st) + '</div>' +
       '<div class="abtns">' + ATT.map(function (x) {
         return '<button class="ab ab-' + x[0] + (m.a === x[0] ? ' on' : '') + '" data-act="mark" data-sid="' + st.id + '" data-v="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '<span class="asep"></span>' + FLAGS.map(function (x) {
@@ -4935,7 +4941,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var x = it.x, i = it.i, k = it.k, row = it.row, tot = it.tot;
       var inp = function (f, val, ph, max, wide) { return termInput(x, f, val, ph, max, wide); };
       var info = function (f, txt) { return '<button class="tinfo" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
-      return '<tr data-sid="' + x.st.id + '"' + (view.termSel === x.st.id ? ' class="sel"' : '') + '><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + '</div>' +
+      return '<tr data-sid="' + x.st.id + '"' + (view.termSel === x.st.id ? ' class="sel"' : '') + '><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + hcTag(x.st) + partTag(x.c, x.st) + '</div>' +
         '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div>' + flagsHtml(it.fl) + '</div></button></td>' +
         '<td class="tnum"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
         '<td>' + inp('uni', row.uni, k.uniS, 100) + info('uni', 'פירוט') + '</td>' +
@@ -4970,7 +4976,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (sn) { row = { uni: termPct(sn.uni, 'uni'), att: termPct(sn.att, 'att'), stud: termPct(sn.stud, 'stud'), code: sn.code }; pr = { tests: sn.tests, uni: sn.uni, att: sn.att, stud: sn.stud }; tot = sn.tot; k = Object.assign({}, k, { tAvg: sn.tAvg, codeS: '' }); }
     TERM_RO = !!lk;
     var h = '<div class="tphead"><button class="tpnav" data-act="termnav" data-d="-1" ' + (idx ? '' : 'disabled') + ' title="התלמיד הקודם">▲</button>' +
-      '<div class="tpname"><div class="tt">' + esc(disp(x.st)) + partTag(x.c, x.st) + exTag(x.st) + '</div><div class="tm">' + esc(x.c.name) + ' · ' + (idx + 1) + '/' + ppl.length + ' · ' + esc(periodInfo(p)[1]) + '</div></div>' +
+      '<div class="tpname"><div class="tt">' + esc(disp(x.st)) + hcTag(x.st) + partTag(x.c, x.st) + exTag(x.st) + '</div><div class="tm">' + esc(x.c.name) + ' · ' + (idx + 1) + '/' + ppl.length + ' · ' + esc(periodInfo(p)[1]) + '</div></div>' +
       '<button class="tpnav" data-act="termnav" data-d="1" ' + (idx < ppl.length - 1 ? '' : 'disabled') + ' title="התלמיד הבא">▼</button><button class="tpclose" data-act="termclose" title="סגירה">✕</button></div>';
     if (!sn) h += flagsHtml(termFlags(k, row), true);
     // משבצות הציון התקופתי – אותן משבצות כמו בטבלה
@@ -5161,7 +5167,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ls.forEach(function (L) { if (Lcids(L).indexOf(x.c.id) < 0) return; var mm = markOf(L, x.st.id); if (mm.a !== 'p') n[mm.a]++; else { if (mm.lt) n.lt++; if (mm.ds) n.ds++; } });
         tests.forEach(function (t) { var g = gradeOf(x.c, x.st, t.name); if (g !== null) gs.push(g); });
         var tags = [['a', '❌'], ['s', '🏃'], ['lt', '⏰'], ['ds', '😤']].filter(function (f) { return n[f[0]]; }).map(function (f) { return '<span class="atag t-' + f[0] + '">' + f[1] + ' ' + n[f[0]] + '</span>'; }).join('');
-        return '<button class="row" data-act="ustudent" data-cid="' + x.c.id + '" data-sid="' + x.st.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + partTag(x.c, x.st) + exTag(x.st) + '</div>' +
+        return '<button class="row" data-act="ustudent" data-cid="' + x.c.id + '" data-sid="' + x.st.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + hcTag(x.st) + partTag(x.c, x.st) + exTag(x.st) + '</div>' +
           '<div class="meta">' + tags + (tests.length ? ' <span class="nw">מבחנים ' + gs.length + '/' + tests.length + '</span>' : '') + '</div></div>' + (gs.length ? gradeHtml(avg(gs)) : '') + '</button>';
       }).join('') + '</div><div class="sub" style="margin:8px 4px">הציון בצד = ממוצע הציונים במחצית. התגיות = היעדרויות, הברזות, איחורים והפרעות במחצית.</div>';
     } else if (tab === 'term') {
@@ -5304,6 +5310,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<button class="row" data-sact="tt"><div class="grow"><div class="title">מערכת שעות</div><div class="meta">איזה מקבץ בכל שיעור, אולם או מגרש, וחוגים</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="week"><div class="grow"><div class="title">מערכת שבועית</div><div class="meta">תצוגת השבוע עם הנוכחות והנושאים</div></div><span class="chev">‹</span></button>' +
       '</div><div class="section-title">קבצים וסנכרון</div><div class="list">' +
+      '<button class="row" data-sact="hcimp"><div class="grow"><div class="title">כיתות אם מהמשוב</div><div class="meta">' + (function () { var n = 0, t = 0; data.classes.forEach(function (c) { liveStudents(c).forEach(function (st) { t++; if (st.hc) n++; }); }); return n ? 'ל־' + n + ' מתוך ' + t + ' תלמידים יש כיתה' : 'מציג ליד כל תלמיד את הכיתה שלו (ז3, ט5…)'; })() + '</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="files"><div class="grow"><div class="title">קבצים, ייצוא וגיבוי</div><div class="meta">ייצוא לאקסל, פתיחת קובץ, סנכרון ידני, היסטוריית שינויים</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="synclog"><div class="grow"><div class="title">לוג סנכרון</div><div class="meta">' + (lastSync() ? 'אחרון: ' + new Date(lastSync()).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'עוד לא בוצע') + '</div></div><span class="chev">‹</span></button>' +
       '</div></div>' + ghCard().replace(/data-act=/g, 'data-sact=') + '</div>';
@@ -5324,6 +5331,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (a === 'ghoff') { if (confirm('לנתק את הסנכרון עם המחשב במכשיר הזה? הנתונים נשארים כאן.')) { ghSetCfg(null); openSettings(); } return; }
       close();
       if (a === 'layers') openLayerTests();
+      else if (a === 'hcimp') hcImportStart();
       if (a === 'tt') { view = { name: 'ttedit', day: 0, ret: snap() }; render(); window.scrollTo(0, 0); }
       if (a === 'week') { data.sector = 'home'; view = { name: 'week', off: 0 }; render(); window.scrollTo(0, 0); }
       if (a === 'files') openMenu();
@@ -5489,7 +5497,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       };
       var table = function (rows, withCls) {
         return '<table class="rtable"><thead><tr><th>#</th><th>שם</th>' + (withCls ? '<th>כיתה</th>' : '') + '<th>תוצאה</th><th>ציון</th></tr></thead><tbody>' +
-          rows.map(function (r, i) { return '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(disp(r.st)) + '</td>' + (withCls ? '<td>' + cBadge(r.c) + '</td>' : '') + '<td class="v">' + (isEmpty(r.v) ? emptyMark(r.v, '<span class="rmiss">–</span>') : esc(fmt(r.v))) + '</td><td>' + (Engine.isPlaceholder(r.v) ? gradeHtml(0) : r.g === null ? '' : gradeHtml(r.g)) + '</td></tr>'; }).join('') +
+          rows.map(function (r, i) { return '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(disp(r.st)) + hcTag(r.st) + '</td>' + (withCls ? '<td>' + cBadge(r.c) + '</td>' : '') + '<td class="v">' + (isEmpty(r.v) ? emptyMark(r.v, '<span class="rmiss">–</span>') : esc(fmt(r.v))) + '</td><td>' + (Engine.isPlaceholder(r.v) ? gradeHtml(0) : r.g === null ? '' : gradeHtml(r.g)) + '</td></tr>'; }).join('') +
           '</tbody></table>';
       };
       var head = function (label, rows) {
@@ -5521,7 +5529,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         h += '<div class="rscroll"><table class="rtable grid"><thead><tr><th class="sticky">שם</th>' + ts.map(function (t) { return '<th>' + esc(t.name) + '</th>'; }).join('') + '<th>ממוצע</th></tr></thead><tbody>' +
           studs.map(function (st) {
             var gs = [];
-            return '<tr><td class="sticky">' + esc(disp(st)) + '</td>' + ts.map(function (t) { var g = gradeOf(c, st, t.name); if (g !== null) gs.push(g); return '<td>' + (g === null ? '<span class="rmiss">–</span>' : '<div class="gc">' + gradeHtml(g) + '<small>' + esc(fmt(R(st)[t.name])) + '</small></div>') + '</td>'; }).join('') +
+            return '<tr><td class="sticky">' + esc(disp(st)) + hcTag(st) + '</td>' + ts.map(function (t) { var g = gradeOf(c, st, t.name); if (g !== null) gs.push(g); return '<td>' + (g === null ? '<span class="rmiss">–</span>' : '<div class="gc">' + gradeHtml(g) + '<small>' + esc(fmt(R(st)[t.name])) + '</small></div>') + '</td>'; }).join('') +
               '<td><b>' + (gs.length ? avg(gs) : '') + '</b></td></tr>';
           }).join('') +
           '<tr class="avgrow"><td class="sticky">ממוצע כיתה</td>' + ts.map(function (t) { var gs = studs.map(function (st) { return gradeOf(c, st, t.name); }).filter(function (g) { return g !== null; }); return '<td>' + (gs.length ? '<b>' + avg(gs) + '</b><small> (' + gs.length + ')</small>' : '') + '</td>'; }).join('') + '<td></td></tr>' +
@@ -5539,7 +5547,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               return '<td>' + markEmoji(m) + '</td>';
             }).join('');
             var pct = held ? Math.round(100 * (held - n.a - n.s) / held) : '';
-            return '<tr><td class="sticky">' + esc(disp(st)) + '</td>' + cells + '<td><b>' + pct + '</b></td><td>' + (n.a || '') + '</td><td>' + (n.s || '') + '</td><td>' + (n.lt || '') + '</td><td>' + (n.ds || '') + '</td></tr>';
+            return '<tr><td class="sticky">' + esc(disp(st)) + hcTag(st) + '</td>' + cells + '<td><b>' + pct + '</b></td><td>' + (n.a || '') + '</td><td>' + (n.s || '') + '</td><td>' + (n.lt || '') + '</td><td>' + (n.ds || '') + '</td></tr>';
           }).join('') + '</tbody></table></div>';
       }
       h += '</div>';
@@ -5624,7 +5632,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       list.sort(function (a, b) { return b.score - a.score; });
       h = repTop('חריגי נוכחות', SEM[data.semester]) + '<div class="page rep">' +
         (list.length ? '<div class="list">' + list.slice(0, 60).map(function (x, i) {
-          return '<button class="row" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '" data-act="rep-st" data-cid="' + x.c.id + '" data-sid="' + x.st.id + '"><span class="n rk">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + ' ' + cBadge(x.c) + '</div><div class="meta">' +
+          return '<button class="row" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '" data-act="rep-st" data-cid="' + x.c.id + '" data-sid="' + x.st.id + '"><span class="n rk">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + hcTag(x.st) + ' ' + cBadge(x.c) + '</div><div class="meta">' +
             [['a', '❌'], ['s', '🏃'], ['lt', '⏰'], ['ds', '😤'], ['np', '🙅'], ['nu', '👕']].filter(function (f) { return x.n[f[0]]; }).map(function (f) { return f[1] + ' ' + x.n[f[0]]; }).join(' · ') + ' · מתוך ' + x.held + ' שיעורים</div></div><span class="chev">‹</span></button>';
         }).join('') + '</div>' : '<div class="scale" style="text-align:center;padding:24px">אין חריגים במחצית הזו</div>') +
         '<div class="sub" style="margin:10px 4px">הסדר לפי חומרה: הברזה ×3, היעדרות והפרעה ×2, איחור, אי־השתתפות וחוסר תלבושת ×1. לחיצה פותחת את דוח התלמיד.</div></div>';
@@ -5748,6 +5756,42 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return { text: lines.join('\n'), keys: keys, n: nL };
   }
   // שליחת ציונים למשוב: לכל כיתה (קבוצה) – כל מבחן כאירוע ציון, עם ציון ותוצאה לכל תלמיד
+  // ---------- כיתות אם מהמשוב: הסימנייה במשוב מעתיקה {groups: {'ז3-ז4': [['משפחה פרטי','ז3'],…]}} ----------
+  function hcNorm(s) { return String(s || '').replace(/["'״׳`\-–.,()?]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function hcMatch(st, list) {
+    ensureNames(st);
+    var name = hcNorm((st.last || '') + ' ' + (st.first || '')), w = name.split(' ').filter(Boolean), ws = function (x) { return hcNorm(x[0]).split(' ').filter(Boolean); };
+    var one = function (a) { return a.length === 1 ? a[0] : null; };
+    return one(list.filter(function (x) { return hcNorm(x[0]) === name; })) ||
+      one(list.filter(function (x) { var mw = ws(x); return w.every(function (y) { return mw.indexOf(y) >= 0; }); })) ||
+      one(list.filter(function (x) { var mw = ws(x); return mw.length && mw.every(function (y) { return w.indexOf(y) >= 0; }); })) ||
+      one(list.filter(function (x) { var mw = ws(x); return w.indexOf(mw[0]) >= 0 && w.some(function (y) { return y !== mw[0] && (mw[1] || '').charAt(0) === y.charAt(0); }); }));
+  }
+  function hcImport(txt) {
+    var p = null; try { p = JSON.parse(txt); } catch (e) {}
+    if (!p || p.kind !== 'mashov-classes' || !p.groups) { alert('זה לא נראה כמו רשימת כיתות מהמשוב. במשוב: לוחצים על הסימנייה ← "העתקת כיתות האם".'); return; }
+    var now = Date.now(), set = 0, miss = [];
+    data.classes.forEach(function (c) {
+      var list = p.groups[mashovGroupName(c.name)]; if (!list) return;
+      liveStudents(c).forEach(function (st) {
+        var m = hcMatch(st, list);
+        if (!m) { miss.push(disp(st) + ' (' + c.name + ')'); return; }
+        if (st.hc !== m[1]) { st.hc = m[1]; st.hcU = now; set++; }
+      });
+    });
+    saveNow(); render();
+    alert('עודכנו ' + set + ' תלמידים.' + (miss.length ? '\nלא נמצאו במשוב: ' + miss.join(', ') : ''));
+  }
+  function hcImportStart() {
+    if (!Native.isNative && navigator.clipboard && navigator.clipboard.readText) {
+      return navigator.clipboard.readText().then(function (t) { if (/mashov-classes/.test(t || '')) hcImport(t); else hcImportStart2(); }, hcImportStart2);
+    }
+    hcImportStart2();
+  }
+  function hcImportStart2() {
+    var t = prompt('במשוב (במחשב): לוחצים על הסימנייה "📤 שליחה למשוב" ← "העתקת כיתות האם", ומדביקים כאן:');
+    if (t) hcImport(t);
+  }
   function mashovGroupName(n) { var m = String(n).match(/^([א-ת]+)'?(\d+)(?:-(\d+))?$/); return m ? m[1] + m[2] + (m[3] ? '-' + m[1] + m[3] : '') : n; }
   // נקודת זמן: מתי נשלחו לאחרונה ציונים למשוב (לכל מחצית). ברירת מחדל למחצית א' – השליחה המלאה הראשונה (23.11.26 14:23)
   function gradesSentAt(sem) { var m = data.mashovGradesAt || {}; return m[sem] !== undefined ? m[sem].t : (sem === 'א' ? 1795436580000 : 0); }
@@ -6204,7 +6248,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var when = sl ? (date === todayStr() ? (function () { var m = new Date(), left = mins(sl.from) - ATT_EARLY - (m.getHours() * 60 + m.getMinutes()); return 'הנוכחות תיפתח ב־' + (function (t) { return p2(Math.floor(t / 60)) + ':' + p2(t % 60); })(mins(sl.from) - ATT_EARLY) + (left > 0 && left < 600 ? ' (בעוד ' + (left >= 60 ? Math.floor(left / 60) + ':' + p2(left % 60) + ' שעות' : left + ' דק\'') + ')' : ''); })() : fmtDate(date) + ' · ' + rng(sl.from, sl.to)) : fmtDate(date);
     $sheet.innerHTML = '<div class="sheet-body"><div class="sheet-head"><span style="width:60px"></span><h3>' + esc(g) + ' · ' + people.length + ' תלמידים</h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
       '<div class="sub" style="margin:0 4px 10px;text-align:center">' + when + '</div><div class="list glist">' + people.map(function (x, i) {
-        return '<div class="row" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + exTag(x.st) + '</div>' +
+        return '<div class="row" data-lp="' + x.st.id + '" data-lpc="' + x.c.id + '"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="title">' + esc(disp(x.st)) + hcTag(x.st) + exTag(x.st) + '</div>' +
           (multi ? '<div class="meta">' + esc(x.c.name) + '</div>' : '') + '</div></div>';
       }).join('') + '</div></div>';
     $sheet.classList.remove('hidden');
@@ -6235,7 +6279,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<h3>' + (idx + 1) + ' / ' + people.length + '</h3><button class="icon-btn" data-sact="end">סיום</button></div>' +
       '<button class="btn secondary small rclist" data-sact="list">☰ מעבר לרשימה</button>' +
       '<div class="rcbar"><i style="width:' + Math.round(100 * idx / people.length) + '%"></i></div>' +
-      '<div class="rcname">' + esc(disp(it.st)) + '</div>' + (activeExempt(it.st, L.date) ? '<div class="rcex">🩹 ' + esc(exText(activeExempt(it.st, L.date))) + '</div>' : '') + (Lcids(L).length > 1 ? '<div class="rccls">' + esc(it.c.name) + '</div>' : '') +
+      '<div class="rcname">' + esc(disp(it.st)) + hcTag(it.st) + '</div>' + (activeExempt(it.st, L.date) ? '<div class="rcex">🩹 ' + esc(exText(activeExempt(it.st, L.date))) + '</div>' : '') + (Lcids(L).length > 1 ? '<div class="rccls">' + esc(it.c.name) + '</div>' : '') +
       (hist.length ? '<div class="rchl">שיעורים קודמים</div>' : '') + '<div class="rchist">' + (hist.length ? hist.map(function (x) {
         var hm = markOf(x, it.st.id), bad = hm.a !== 'p' || hm.lt || hm.np || hm.nu;
         var hk = hm.a !== 'p' ? hm.a : hm.lt ? 'lt' : hm.np ? 'np' : hm.nu ? 'nu' : hm.ex ? 'ex' : 'p';

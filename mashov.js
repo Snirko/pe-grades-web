@@ -22,6 +22,7 @@
     '<textarea data-in style="width:100%;height:70px;box-sizing:border-box;font:12px monospace;direction:ltr"></textarea>' +
     '<div data-sum style="margin:8px 0;color:#333"></div>' +
     '<button data-go style="width:100%;padding:10px;border:0;border-radius:10px;background:#3f6ad8;color:#fff;font-size:16px;font-weight:700;cursor:pointer" disabled>שליחה למשוב</button></div>' +
+    '<div style="margin-top:8px;text-align:center"><button data-hc style="border:0;background:none;color:#3f6ad8;text-decoration:underline;cursor:pointer;font-size:13px">📋 העתקת כיתות האם של התלמידים (לאפליקציה)</button></div>' +
     '<div data-log style="margin-top:10px;font-size:13px;white-space:pre-wrap"></div>' +
     '<div data-done style="display:none;margin-top:10px"><button data-copy style="width:100%;padding:10px;border:0;border-radius:10px;background:#1f9d55;color:#fff;font-size:16px;font-weight:700;cursor:pointer">📋 העתקת האישור לאפליקציה</button>' +
     '<div style="color:#555;margin-top:6px">אחרי ההעתקה: חוזרים לאפליקציה ולוחצים "📥 קליטת אישור".</div></div>';
@@ -71,6 +72,22 @@
     var fam = list.filter(function (s) { return norm(s.familyName) === w[0] && norm(s.privateName).charAt(0) === (w[1] || '').charAt(0); }); if (fam.length === 1) return fam[0];
     return null;
   }
+
+  // ---------- כיתות אם: לכל קבוצת חנ"ג – שם התלמיד והכיתה שלו ----------
+  $('[data-hc]').onclick = function () {
+    var b = $('[data-hc]'); b.disabled = true; b.textContent = 'אוסף…';
+    var meP = get('user/details').then(function (u) { return u.userId; }, function () { var c = localStorage.getItem('__peMe'); if (c) return c; var m = location.pathname.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/); if (m) return m[0]; throw new Error('לא זוהה משתמש'); });
+    meP.then(function (me) { return get('teachers/' + me + '/groups'); }).then(function (gs) {
+      gs = gs.filter(function (g) { return /חינוך גופני/.test(g.groupName || ''); });
+      var out = {};
+      return Promise.all(gs.map(function (g) { return get('groups/' + g.groupId + '/students').then(function (sts) {
+        out[String(g.groupName).replace(/^חינוך גופני\s*/, '').trim()] = sts.map(function (s) { return [(s.familyName || '') + ' ' + (s.privateName || ''), (s.classCode || '') + (s.classNum || '')]; });
+      }); })).then(function () {
+        var txt = JSON.stringify({ app: 'pe-grades', kind: 'mashov-classes', groups: out });
+        return navigator.clipboard.writeText(txt).then(function () { b.textContent = '✓ הועתק – באפליקציה: הגדרות ← "כיתות אם מהמשוב"'; }, function () { prompt('העתיקו (Ctrl+C):', txt); b.textContent = 'הועתק'; });
+      });
+    }).catch(function (e) { b.disabled = false; b.textContent = 'שגיאה: ' + e.message; });
+  };
 
   // ---------- שליחה ----------
   $('[data-go]').onclick = function () {
