@@ -1109,7 +1109,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .hctag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip,rgba(127,127,127,.14));border-radius:6px;padding:0 5px;margin-inline-start:4px;vertical-align:1px;line-height:16px}
 
 </style>
-<script>window.__BUILT_AT="2026-12-15T07:20:02.384Z";</script>
+<script>window.__BUILT_AT="2026-12-15T07:30:34.008Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -5775,7 +5775,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return one(list.filter(function (x) { return hcNorm(x[0]) === name; })) ||
       one(list.filter(function (x) { var mw = ws(x); return w.every(function (y) { return mw.indexOf(y) >= 0; }); })) ||
       one(list.filter(function (x) { var mw = ws(x); return mw.length && mw.every(function (y) { return w.indexOf(y) >= 0; }); })) ||
-      one(list.filter(function (x) { var mw = ws(x); return w.indexOf(mw[0]) >= 0 && w.some(function (y) { return y !== mw[0] && (mw[1] || '').charAt(0) === y.charAt(0); }); }));
+      one(list.filter(function (x) { var mw = ws(x); return w.indexOf(mw[0]) >= 0 && w.some(function (y) { return y !== mw[0] && (mw[1] || '').charAt(0) === y.charAt(0); }); })) ||
+      one(list.filter(function (x) { return w.indexOf(ws(x)[0]) >= 0; })); // שם משפחה ייחודי (כינוי בשם הפרטי, למשל סשה/אלכסנדר)
   }
   function hcImport(txt) {
     var p = null; try { p = JSON.parse(txt); } catch (e) {}
