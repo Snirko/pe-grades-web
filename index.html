@@ -1109,7 +1109,7 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .hctag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip,rgba(127,127,127,.14));border-radius:6px;padding:0 5px;margin-inline-start:4px;vertical-align:1px;line-height:16px}
 
 </style>
-<script>window.__BUILT_AT="2026-12-15T07:13:59.349Z";</script>
+<script>window.__BUILT_AT="2026-12-15T07:20:02.384Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -2096,6 +2096,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if ((is.skipU || 0) > (s.skipU || 0)) { s.skip = clone(is.skip || {}); s.skipU = is.skipU; st.details++; }
         // כיתת אם (מהמשוב)
         if ((is.hcU || 0) > (s.hcU || 0)) { s.hc = is.hc; s.hcU = is.hcU; st.details++; }
+        // הצדקות חיסורים (מהמשוב)
+        if ((is.justU || 0) > (s.justU || 0)) { s.just = clone(is.just || {}); s.justU = is.justU; st.details++; }
         if (takeFile) { s.row = is.row; s.num = is.num; }
         // תוצאות: לכל מבחן בנפרד, החדשה מנצחת
         SEMS.forEach(function (sem) {
@@ -4606,6 +4608,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // ברירת מחדל: 5 המבחנים עם הממוצע הכיתתי הגבוה ביותר – הכי טוב לתלמידים
     return { list: stats.slice().sort(function (a, b) { return b.avg - a.avg; }).slice(0, TERM_NTESTS).map(function (t) { return t.name; }), auto: true };
   }
+  function justKey(L) { var sl = slotTime(L); return L.date + '|' + (sl ? sl.i + 1 : 0); }
+  function isJust(st, L, kind) { return !!(st.just && st.just[justKey(L) + '|' + kind]); }
   function termCalc(u, x, p, tests) {
     var sem = periodInfo(p)[2], cut = termCut(p);
     return withSem(sem, function () {
@@ -4616,10 +4620,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         tl.push({ name: tn, raw: isEmpty(v) || (ev && ev.notTested) ? null : v, grade: g, missing: !ev || ev.grade === null || ev.grade === undefined || ev.notTested });
         sum += g;
       });
-      var r = semRange(sem), until = cut && cut < todayStr() ? cut : todayStr(), held = 0, present = 0, nu = 0, pts = 0, n = { a: 0, s: 0, lt: 0, np: 0, ds: 0 }, ll = [];
+      var r = semRange(sem), until = cut && cut < todayStr() ? cut : todayStr(), held = 0, present = 0, nu = 0, pts = 0, nj = 0, n = { a: 0, s: 0, lt: 0, np: 0, ds: 0 }, ll = [];
       unitLessons(u).forEach(function (L) {
         if (L.cancelled || L.date < r[0] || L.date > r[1] || L.date > until || Lcids(L).indexOf(x.c.id) < 0 || skipsLesson(x.st, L)) return;
-        var m = markOf(L, x.st.id), sc; held++;
+        var m = markOf(L, x.st.id), sc;
+        // הצדקות מהמשוב (המחנכות מצדיקות): חיסור מוצדק – השיעור לא נספר בכלל; איחור מוצדק – לא נחשב איחור
+        if ((m.a === 'a' || m.a === 's') && isJust(x.st, L, 'a')) { nj++; return; }
+        if (m.lt && isJust(x.st, L, 'lt')) { m = Object.assign({}, m, { lt: false }); nj++; }
+        held++;
         if (m.a !== 'p') { n[m.a] = (n[m.a] || 0) + 1; sc = TERM_ATT[m.a] || 0; }
         else {
           present++; if (m.nu) nu++; if (m.ds) n.ds++;
@@ -4630,7 +4638,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var tAvg = tests.length ? sum / tests.length : null;
       return {
         tl: tl, tAvg: tAvg, tPts: tAvg === null ? null : Math.round(tAvg * TERM_W.tests) / 100, nMiss: tl.filter(function (t) { return t.missing; }).length,
-        held: held, present: present, nu: nu, n: n, ll: ll, until: until,
+        held: held, present: present, nu: nu, n: n, ll: ll, until: until, nj: nj,
         uniS: present ? Math.round(100 * (1 - nu / present)) : null,
         attS: held ? Math.round(100 * pts / held) : null
       };
@@ -5000,7 +5008,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }).join('');
     }) + '</div>';
     // נוכחות לפי תאריכים
-    h += '<div class="tpsec" id="tp-att">נוכחות · ' + k.held + ' שיעורים' + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.n.lt ? ' · איחור ' + k.n.lt : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') + '</div>' +
+    h += '<div class="tpsec" id="tp-att">נוכחות · ' + k.held + ' שיעורים' + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.n.lt ? ' · איחור ' + k.n.lt : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') + (k.nj ? ' · <span style="color:var(--ok,#1f9d55)">הוצדקו ' + k.nj + '</span>' : '') + '</div>' +
       (k.ll.length ? '<div class="tpatt">' + k.ll.map(function (e) {
         return '<span class="tpd' + (e.sc < 1 ? ' bad' : '') + '" title="' + esc(fmtDate(e.L.date, true)) + '"><b>' + markEmoji(e.m) + '</b><i>' + e.L.date.slice(8, 10) + '.' + e.L.date.slice(5, 7) + '</i></span>';
       }).join('') + '</div>' : '<div class="tm" style="padding:4px 2px">אין שיעורים</div>');
@@ -5310,6 +5318,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       '<button class="row" data-sact="tt"><div class="grow"><div class="title">מערכת שעות</div><div class="meta">איזה מקבץ בכל שיעור, אולם או מגרש, וחוגים</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="week"><div class="grow"><div class="title">מערכת שבועית</div><div class="meta">תצוגת השבוע עם הנוכחות והנושאים</div></div><span class="chev">‹</span></button>' +
       '</div><div class="section-title">קבצים וסנכרון</div><div class="list">' +
+      '<button class="row" data-sact="justimp"><div class="grow"><div class="title">הצדקות חיסורים מהמשוב</div><div class="meta">' + (function () { var n = 0; data.classes.forEach(function (c) { liveStudents(c).forEach(function (st) { n += Object.keys(st.just || {}).length; }); }); return n ? n + ' חיסורים/איחורים מוצדקים – לא פוגעים בציון' : 'חיסור שהמחנכת הצדיקה לא פוגע בציון התקופתי'; })() + '</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="hcimp"><div class="grow"><div class="title">כיתות אם מהמשוב</div><div class="meta">' + (function () { var n = 0, t = 0; data.classes.forEach(function (c) { liveStudents(c).forEach(function (st) { t++; if (st.hc) n++; }); }); return n ? 'ל־' + n + ' מתוך ' + t + ' תלמידים יש כיתה' : 'מציג ליד כל תלמיד את הכיתה שלו (ז3, ט5…)'; })() + '</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="files"><div class="grow"><div class="title">קבצים, ייצוא וגיבוי</div><div class="meta">ייצוא לאקסל, פתיחת קובץ, סנכרון ידני, היסטוריית שינויים</div></div><span class="chev">‹</span></button>' +
       '<button class="row" data-sact="synclog"><div class="grow"><div class="title">לוג סנכרון</div><div class="meta">' + (lastSync() ? 'אחרון: ' + new Date(lastSync()).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'עוד לא בוצע') + '</div></div><span class="chev">‹</span></button>' +
@@ -5332,6 +5341,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       close();
       if (a === 'layers') openLayerTests();
       else if (a === 'hcimp') hcImportStart();
+      else if (a === 'justimp') hcImportStart('הצדקות');
       if (a === 'tt') { view = { name: 'ttedit', day: 0, ret: snap() }; render(); window.scrollTo(0, 0); }
       if (a === 'week') { data.sector = 'home'; view = { name: 'week', off: 0 }; render(); window.scrollTo(0, 0); }
       if (a === 'files') openMenu();
@@ -5783,15 +5793,37 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     saveNow(); render();
     alert('עודכנו ' + set + ' תלמידים.' + (miss.length ? '\nלא נמצאו במשוב: ' + miss.join(', ') : ''));
   }
-  function hcImportStart() {
+  function mashovImportAny(t) { if (/mashov-justified/.test(t)) justImport(t); else hcImport(t); }
+  function hcImportStart(what) {
+    var ask = function () { var t = prompt('במשוב (במחשב): לוחצים על הסימנייה "📤 שליחה למשוב" ← "העתקת ' + (what || 'כיתות האם') + '", ומדביקים כאן:'); if (t) mashovImportAny(t); };
     if (!Native.isNative && navigator.clipboard && navigator.clipboard.readText) {
-      return navigator.clipboard.readText().then(function (t) { if (/mashov-classes/.test(t || '')) hcImport(t); else hcImportStart2(); }, hcImportStart2);
+      return navigator.clipboard.readText().then(function (t) { if (/mashov-(classes|justified)/.test(t || '')) mashovImportAny(t); else ask(); }, ask);
     }
-    hcImportStart2();
+    ask();
   }
-  function hcImportStart2() {
-    var t = prompt('במשוב (במחשב): לוחצים על הסימנייה "📤 שליחה למשוב" ← "העתקת כיתות האם", ומדביקים כאן:');
-    if (t) hcImport(t);
+  // הצדקות: {kind:'mashov-justified', groups:{'ז3-ז4': [[שם, 'YYYY-MM-DD', שיעור, 'a'|'lt'], …]}} – מחליף את כל ההצדקות של הקבוצות שבקובץ
+  function justImport(txt) {
+    var p = null; try { p = JSON.parse(txt); } catch (e) {}
+    if (!p || p.kind !== 'mashov-justified' || !p.groups) { alert('זה לא נראה כמו רשימת הצדקות מהמשוב.'); return; }
+    var now = Date.now(), tot = 0, miss = {};
+    data.classes.forEach(function (c) {
+      var list = p.groups[mashovGroupName(c.name)]; if (!list) return;
+      var by = {};
+      list.forEach(function (it) { by[it[0]] = by[it[0]] || []; by[it[0]].push(it); });
+      var names = Object.keys(by).map(function (n) { return [n, n]; });
+      var got = {};
+      liveStudents(c).forEach(function (st) {
+        var m = hcMatch(st, names), nm = m && m[0], map = {};
+        (nm ? by[nm] : []).forEach(function (it) { map[it[1] + '|' + it[2] + '|' + it[3]] = 1; });
+        if (nm) got[nm] = 1;
+        if (JSON.stringify(map) !== JSON.stringify(st.just || {})) { st.just = map; st.justU = now; }
+        tot += Object.keys(map).length;
+      });
+      Object.keys(by).forEach(function (n) { if (!got[n]) miss[n + ' (' + c.name + ')'] = 1; });
+    });
+    saveNow(); render();
+    var ms = Object.keys(miss);
+    alert('עודכן: ' + tot + ' חיסורים/איחורים מוצדקים לא נספרים בציון התקופתי.' + (ms.length ? '\nלא נמצאו באפליקציה: ' + ms.join(', ') : ''));
   }
   function mashovGroupName(n) { var m = String(n).match(/^([א-ת]+)'?(\d+)(?:-(\d+))?$/); return m ? m[1] + m[2] + (m[3] ? '-' + m[1] + m[3] : '') : n; }
   // נקודת זמן: מתי נשלחו לאחרונה ציונים למשוב (לכל מחצית). ברירת מחדל למחצית א' – השליחה המלאה הראשונה (23.11.26 14:23)
