@@ -1114,8 +1114,12 @@ details.mday[open] summary::before { transform: rotate(90deg); }
 .jtag{display:inline-block;font-size:11px;font-weight:700;color:#1f7a46;background:rgba(31,157,85,.14);border-radius:6px;padding:0 6px;margin-inline-start:4px}
 .tlrow.jcell{background:transparent!important}
 
+.jnote{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:#1f7a46;margin-top:1px}
+.jin{color:#1f7a46;font-weight:700}
+.rpstats .on .jnote{display:inline-block;color:#fff;background:rgba(255,255,255,.25);border-radius:6px;padding:0 6px;margin-top:3px}
+
 </style>
-<script>window.__BUILT_AT="2026-12-15T07:41:33.487Z";</script>
+<script>window.__BUILT_AT="2026-12-15T09:05:48.463Z";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -3885,6 +3889,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!j.a && !j.lt) return { h: markEmoji(m), cls: '', j: j };
     return { h: '<span class="jmark">' + markEmoji(m) + '<b class="jbadge">✓</b></span>', cls: ' jcell', j: j, title: j.a ? 'חיסור מוצדק במשוב' : 'איחור מוצדק במשוב' };
   }
+  // כמה מהחיסורים/ההברזות/האיחורים הוצדקו במשוב
+  function justCount(st, held) {
+    var j = { a: 0, s: 0, lt: 0 };
+    if (!st.just) return j;
+    held.forEach(function (L) { var m = markOf(L, st.id), jo = justOf(st, L, m); if (jo.a) j[m.a]++; if (jo.lt) j.lt++; });
+    return j;
+  }
+  function justTxt(j, k) { return j[k] ? '<i class="jnote">' + j[k] + ' הוצדקו</i>' : ''; }
   function markEmoji(m) { var e = EMO[m.a] || '✅'; if (m.a === 'p') FLAGS.forEach(function (f) { if (m[f[0]]) e += EMO[f[0]]; }); return e; }
   function attTouch() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 350); } // נוכחות לא נכנסת לקובץ האקסל
   // all=true: כולל תלמידים שלא משתתפים קבוע בשיעור הזה (הם לא מופיעים בהקראה ונחשבים נוכחים)
@@ -3997,8 +4009,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         h += '<div class="list">' + liveStudents(c).map(function (st) {
           var n = { a: 0, s: 0, lt: 0, ds: 0, np: 0, nu: 0, ex: 0 };
           held.forEach(function (L) { var m = markOf(L, st.id); if (m.a !== 'p') n[m.a]++; FLAGS.forEach(function (f) { if (m[f[0]]) n[f[0]]++; }); });
+          var jc = justCount(st, held);
           var tags = [['a', 'נעדר'], ['s', 'הבריז'], ['lt', 'איחור'], ['ds', 'הפרעה'], ['np', 'לא השתתף'], ['nu', 'ללא תלבושת'], ['ex', 'הצטיין']].filter(function (x) { return n[x[0]]; })
-            .map(function (x) { return '<span class="atag t-' + x[0] + '">' + x[1] + ' ' + n[x[0]] + '</span>'; }).join('');
+            .map(function (x) { return '<span class="atag t-' + x[0] + '">' + x[1] + ' ' + n[x[0]] + (jc[x[0]] ? ' <b class="jin">(' + jc[x[0]] + ' הוצדקו)</b>' : '') + '</span>'; }).join('');
           return '<button class="row" data-act="attstudent" data-lp="' + st.id + '" data-lpc="' + c.id + '" data-sid="' + st.id + '" data-cid="' + c.id + '"><div class="grow"><div class="title">' + esc(disp(st)) + hcTag(st) + '</div>' +
             '<div class="meta">' + (tags || (held.length ? 'נוכח בכל השיעורים' : '')) + '</div></div></button>';
         }).join('') + '</div>';
@@ -4965,7 +4978,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var inp = function (f, val, ph, max, wide) { return termInput(x, f, val, ph, max, wide); };
       var info = function (f, txt) { return '<button class="tinfo" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="' + f + '">' + txt + '</button>'; };
       return '<tr data-sid="' + x.st.id + '"' + (view.termSel === x.st.id ? ' class="sel"' : '') + '><td class="tname"><button class="tnwrap" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="all"><span class="tn">' + (i + 1) + '</span><div><div class="tt">' + esc(disp(x.st)) + hcTag(x.st) + partTag(x.c, x.st) + '</div>' +
-        '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') : 'אין שיעורים') + '</div>' + flagsHtml(it.fl) + '</div></button></td>' +
+        '<div class="tm">' + (k.held ? 'שיעורים ' + k.held + ' · נוכח ' + k.present + (k.n.a ? ' · נעדר ' + k.n.a : '') + (k.n.s ? ' · הבריז ' + k.n.s : '') + (k.nu ? ' · בלי תלבושת ' + k.nu : '') + (k.nj ? ' · <span class="jin">הוצדקו ' + k.nj + '</span>' : '') : 'אין שיעורים') + '</div>' + flagsHtml(it.fl) + '</div></button></td>' +
         '<td class="tnum"><button class="tcellbtn" tabindex="-1" data-act="termdet" data-sid="' + x.st.id + '" data-f="tests">' + (k.tAvg === null ? '<span class="muted">—</span>' : '<b>' + Math.round(k.tAvg) + '</b><small>' + fmtPts(k.tPts) + ' נק׳' + (k.nMiss ? ' · חסרים ' + k.nMiss : '') + '</small>') + '</button></td>' +
         '<td>' + inp('uni', row.uni, k.uniS, 100) + info('uni', 'פירוט') + '</td>' +
         '<td>' + inp('att', row.att, k.attS, 100) + info('att', 'פירוט') + '</td>' +
@@ -5216,7 +5229,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var ls = lessonsOf(c), held = ls.filter(function (L) { return !L.cancelled; });
     var n = { a: 0, s: 0, lt: 0, ds: 0, np: 0, nu: 0, ex: 0 };
     held.forEach(function (L) { var m = markOf(L, sid); if (m.a !== 'p') n[m.a]++; FLAGS.forEach(function (f) { if (m[f[0]]) n[f[0]]++; }); });
-    var pct = held.length ? Math.round(100 * (held.length - n.a - n.s) / held.length) : null;
+    var jc = justCount(st, held), jAll = jc.a + jc.s;
+    var pct = held.length - jAll ? Math.round(100 * (held.length - jAll - (n.a - jc.a) - (n.s - jc.s)) / (held.length - jAll)) : null;
     var h = '<div class="sheet-body report"><div class="sheet-head"><button class="icon-btn" data-sact="edit">✎ שם</button><h3>' + esc(disp(st)) + '<div class="h2sub">' + esc(c.name) + '</div></h3><button class="icon-btn" data-sact="close">סגירה</button></div>' +
       '<div class="rename hidden"><div class="field"><label>שם פרטי</label><input id="rp-first" value="' + esc((ensureNames(st), st.first)) + '"></div>' +
       '<div class="field"><label>שם משפחה</label><input id="rp-last" value="' + esc(st.last) + '"></div><button class="btn primary block" data-sact="savename">שמירת השם</button><div style="height:12px"></div></div>';
@@ -5228,8 +5242,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     h += '<div class="section-title">נוכחות</div><div class="rpstats">' +
       '<div><b>' + (pct === null ? '–' : pct + '%') + '</b><span>נוכחות</span></div>' +
       [['a', 'נעדר', '❌'], ['s', 'הבריז', '🏃'], ['lt', 'איחור', '⏰'], ['ds', 'הפרעה', '😤'], ['np', 'לא השתתף', '🙅'], ['nu', 'ללא תלבושת', '👕'], ['ex', 'הצטיין', '⭐']].map(function (x) {
-        return '<div class="' + (n[x[0]] ? 'on t-' + x[0] : '') + '"><b>' + n[x[0]] + '</b><span>' + x[1] + '</span></div>';
-      }).join('') + '</div><div class="sub" style="margin:4px 4px 0">' + held.length + ' שיעורים שהתקיימו' + (ls.length - held.length ? ' · ' + (ls.length - held.length) + ' בוטלו' : '') + '</div>';
+        return '<div class="' + (n[x[0]] ? 'on t-' + x[0] : '') + '"><b>' + n[x[0]] + '</b><span>' + x[1] + '</span>' + justTxt(jc, x[0]) + '</div>';
+      }).join('') + '</div><div class="sub" style="margin:4px 4px 0">' + held.length + ' שיעורים שהתקיימו' + (ls.length - held.length ? ' · ' + (ls.length - held.length) + ' בוטלו' : '') + (jAll + jc.lt ? ' · מוצדקים לא נספרים באחוז הנוכחות ובציון' : '') + '</div>';
     // ציונים
     h += '<div class="section-title">ציונים · ' + SEM[data.semester] + '</div><div class="list">' + AT(c).map(function (t) {
       var v = R(st)[t.name], ev = Engine.evaluate(data, c, st, t.name, cache), other = data.semester === 'א' ? 'ב' : 'א', ov = (st.res && st.res[other] || {})[t.name];
@@ -5702,12 +5716,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     var ls = lessonsOf(c).filter(function (L) { return inSem(L); }), held = ls.filter(function (L) { return !L.cancelled; });
     var n = { a: 0, s: 0, lt: 0, ds: 0, np: 0, nu: 0, ex: 0 };
     held.forEach(function (L) { var m = markOf(L, st.id); if (m.a !== 'p') n[m.a]++; else FLAGS.forEach(function (f) { if (m[f[0]]) n[f[0]]++; }); });
-    var pct = held.length ? Math.round(100 * (held.length - n.a - n.s) / held.length) : null;
+    var jc = justCount(st, held), jAll = jc.a + jc.s;
+    var pct = held.length - jAll ? Math.round(100 * (held.length - jAll - (n.a - jc.a) - (n.s - jc.s)) / (held.length - jAll)) : null;
     var h = (st.notes ? '<div class="rpnote">📌 ' + esc(st.notes) + '</div>' : '') +
       ((st.exempts || []).some(function (e) { return !e.x; }) ? '<div class="section-title">פטורים ופציעות</div>' + exListHtml(st) : '') +
       '<div class="section-title">סיכום נוכחות · ' + held.length + ' שיעורים</div><div class="rpstats">' +
       '<div><b>' + (pct === null ? '–' : pct + '%') + '</b><span>נוכחות</span></div>' +
-      EVENTS.map(function (x) { return '<div class="' + (n[x[0]] ? 'on t-' + x[0] : '') + '"><b>' + EMO[x[0]] + ' ' + n[x[0]] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+      EVENTS.map(function (x) { return '<div class="' + (n[x[0]] ? 'on t-' + x[0] : '') + '"><b>' + EMO[x[0]] + ' ' + n[x[0]] + '</b><span>' + x[1] + '</span>' + justTxt(jc, x[0]) + '</div>'; }).join('') + '</div>' +
+      (jAll + jc.lt ? '<div class="sub" style="margin:4px 4px 0">מוצדקים (אישור במשוב) לא נספרים באחוז הנוכחות ובציון</div>' : '');
     h += '<div class="section-title">הישגים</div><table class="rtable"><thead><tr><th>מבחן</th><th>' + SEM['א'] + '</th><th>' + SEM['ב'] + '</th></tr></thead><tbody>' +
       AT(c).map(function (t) {
         var cell = function (sem) { var v = (st.res && st.res[sem] || {})[t.name]; if (isEmpty(v)) return emptyMark0(v, '<span class="rmiss">–</span>'); var f = { res: {} }; f.res[data.semester] = {}; f.res[data.semester][t.name] = v; return '<div class="gc">' + gradeHtml(Engine.evaluate(data, c, f, t.name, cache).grade) + '<small>' + esc(fmt(v)) + '</small></div>'; };
