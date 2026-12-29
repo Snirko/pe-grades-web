@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>מונה מבחני כושר</title>
+<meta name="description" content="מונה וטיימר למבחני כושר בחינוך גופני">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מונה כושר">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f2f3f7; --card: #ffffff; --text: #15172b; --muted: #50536b; --line: #e3e4ec;
+  --accent: #15172b; --on-accent: #ffffff; --hi: #c4f03a; --danger: #c62828; --minus: #44486a; --pad: #15172b;
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0c0d16; --card: #1c1e30; --text: #f2f3f7; --muted: #a3a6bd; --line: #2e3148;
+    --accent: #c4f03a; --on-accent: #15172b; --danger: #ff7b72; --pad: #1c1e30; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+body { -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hidden { display: none !important; }
+#app { max-width: 720px; margin: 0 auto; padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 16px); }
+h1 { font-size: 30px; line-height: 1.1; font-weight: 800; margin: 8px 0 16px; }
+.tiles { display: grid; gap: 12px; }
+.tile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 112px; padding: 16px 20px; border-radius: 26px; color: #15172b; text-align: start; }
+.tile:active, .cbtn:active { transform: scale(.97); }
+.tile b { flex: 1; font-size: 26px; line-height: 1.1; font-weight: 800; }
+.tile span { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tile span.free { font-size: 16px; font-weight: 700; }
+.head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.head h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; text-align: center; }
+.icon-btn { min-width: 68px; height: 44px; border-radius: 22px; background: var(--card); padding: 0 14px; font-weight: 700; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 18px; border-radius: 14px; font-weight: 700; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.secondary { background: var(--bg); color: var(--text); }
+.btn.block { width: 100%; height: 52px; font-size: 18px; }
+.btn.small { height: 44px; min-width: 120px; }
+
+/* קאונטר – כמו באפליקציית הציונים */
+.counter { text-align: center; }
+.ctimer { background: var(--card); border-radius: 22px; padding: 6px 10px; margin-bottom: 8px; border: 2px solid var(--line); }
+.ctimer.run { border-color: var(--accent); }
+.ctimer.done { border-color: #dc2626; }
+.ctime { font-size: 38px; line-height: 1.3; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr; }
+.ctimer.done .ctime { color: #dc2626; }
+.ctimer.prep { border-color: var(--hi); background: var(--pad); }
+.ctimer.prep .ctime { font-size: 50px; line-height: 1; color: var(--hi); }
+.cbtns2 { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.cnum { font-size: clamp(150px, 48vw, 300px); line-height: .95; font-weight: 900; font-variant-numeric: tabular-nums; margin: 6px 0 4px; padding: 10px 0 14px; background: var(--card); border-radius: 28px; letter-spacing: -4px; direction: ltr; }
+.cpm { display: flex; gap: 14px; margin: 10px 0 14px; }
+.cbtn { flex: 1; height: 110px; border-radius: 22px; font-size: 64px; font-weight: 800; color: #fff; display: flex; align-items: center; justify-content: center; position: relative; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.cbtn.plus { flex: 2; background: var(--hi); color: #15172b; }
+.cbtn.minus { background: var(--minus); }
+.hapt { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: manipulation; }
+@media (max-height: 760px) { .cnum { font-size: clamp(120px, 40vw, 220px); } }
+@media (min-width: 700px) { .cnum { font-size: 300px; } .cbtn { height: 140px; } }
+
+/* תוצאות */
+.rhead { display: flex; align-items: center; justify-content: space-between; margin: 20px 4px 8px; font-weight: 800; }
+.rhead button { min-height: 44px; padding: 0 8px; color: var(--danger); font-weight: 700; }
+.res { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 18px; }
+.res li { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 16px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.res li:last-child { border: 0; }
+.res i { font-style: normal; color: var(--muted); min-width: 28px; text-align: start; }
+.res b { flex: 1; font-size: 24px; text-align: start; }
+.res button { width: 44px; height: 44px; color: var(--muted); font-size: 18px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 24px); z-index: 30; background: rgba(30,30,34,.94); color: #fff; padding: 10px 16px; border-radius: 16px; font-size: 15px; font-weight: 600; max-width: 88vw; text-align: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+(function () {
+  'use strict';
+  var $app = document.getElementById('app'), $toast = document.getElementById('toast');
+  // המבחנים ומשך הטיימר בשניות (0 = ספירה חופשית בלי טיימר) – כמו באפליקציית הציונים
+  var TESTS = [
+    { id: 'rope', name: 'קפיצה בחבל', secs: 60, color: '#c4f03a' },
+    { id: 'situps', name: 'כפיפות בטן', secs: 60, color: '#9ed8ff' },
+    { id: 'pushups', name: 'שכיבות סמיכה', secs: 0, color: '#ffd23f' },
+    { id: 'pullups', name: 'מתח', secs: 0, color: '#ff9c8a' }
+  ];
+  var KEY = 'pe-counter-results-v1', results = {};
+  try { results = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(results)); } catch (e) {} }
+  function toast(msg, ms) { $toast.textContent = msg; $toast.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { $toast.classList.add('hidden'); }, ms || 2200); }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function mmss(x) { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + p2(x % 60); }
+
+  // צלילים (Web Audio): קליק ברור לכל חזרה, וצלצול חזק בסוף הזמן שנשמע גם מרחוק.
+  // הכול עובר דרך מגביל (קומפרסור) כדי שאפשר יהיה לנגן בעוצמה מלאה בלי עיוות.
+  var AC = null, OUT = null, acBroken = false;
+  function acNew() {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (AC && AC.state !== 'closed') { try { var pc = AC.close(); if (pc && pc.catch) pc.catch(function () {}); } catch (e) {} }
+    AC = C ? new C() : null; OUT = null; acBroken = false;
+    return AC;
+  }
+  function ac() {
+    if (!AC || AC.state === 'closed') acNew();
+    // אחרי יציאה מהאפליקציה וחזרה, iOS משאיר את הצליל במצב "interrupted" (לא רק "suspended"), וצריך להמשיך אותו במפורש
+    if (AC && AC.state !== 'running') { try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    return AC;
+  }
+  // חזרה לאפליקציה: מנסים להמשיך את הצליל מיד (בשביל טיימר שנגמר בלי לחיצה)
+  function acWake() { if (AC) ac(); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') acWake(); });
+  window.addEventListener('pageshow', acWake); window.addEventListener('focus', acWake);
+  // בכל נגיעה: אם הצליל עדיין תקוע, ממשיכים אותו; ואם גם זה לא עזר, בנגיעה הבאה בונים אותו מחדש
+  function acTouch() {
+    if (!AC) return;
+    if (acBroken && AC.state !== 'running') { acNew(); ac(); return; }
+    if (AC.state !== 'running') { ac(); var ref = AC; setTimeout(function () { if (AC === ref && ref.state !== 'running') acBroken = true; }, 300); }
+  }
+  // מצב שקט (מתג באייפון / "השתקה" במרכז הבקרה באייפד): Web Audio מושתק בו.
+  // ניגון קצר של קובץ שקט דרך <audio> מעביר את האפליקציה למצב "ניגון", ואז הצלילים נשמעים גם במצב שקט.
+  var unmuteEl = null, unmuted = false;
+  function silentWav() {
+    var n = 4410, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), w = function (o, str) { for (var i = 0; i < str.length; i++) b[o + i] = str.charCodeAt(i); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    var bin = ''; for (var i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]); return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  function unmuteIOS() {
+    if (unmuted) return;
+    try {
+      if (!unmuteEl) { unmuteEl = document.createElement('audio'); unmuteEl.setAttribute('x-webkit-airplay', 'deny'); unmuteEl.preload = 'auto'; unmuteEl.src = silentWav(); unmuteEl.load(); }
+      var pr = unmuteEl.play(); unmuted = true;
+      if (pr && pr.catch) pr.catch(function () { unmuted = false; });
+    } catch (e) { unmuted = false; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') unmuted = false; });
+  function acTouch0(e) { unmuteIOS(); acTouch(e); }
+  document.addEventListener('touchend', acTouch0, true); document.addEventListener('click', acTouch0, true);
+  function out(a) {
+    if (OUT) return OUT;
+    try {
+      var comp = a.createDynamicsCompressor();
+      comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 14; comp.attack.value = 0.002; comp.release.value = 0.12;
+      comp.connect(a.destination); OUT = comp;
+    } catch (e) { OUT = a.destination; }
+    return OUT;
+  }
+  // כל צליל שמתוזמן נשמר ברשימה, כדי שאפשר יהיה לבטל אותו. אחרת צליל שתוזמן כשהצליל היה "תקוע" מתנגן מאוחר יותר, בזמן לא קשור
+  var LIVE = [];
+  function stopAllSounds() { LIVE.forEach(function (o) { try { o.stop(); } catch (e) {} }); LIVE = []; }
+  function freshAudio() { stopAllSounds(); unmuted = false; unmuteIOS(); acNew(); ac(); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') stopAllSounds(); });
+  function tone(freq, start, dur, vol, type) {
+    var a = ac(); if (!a) return;
+    if (a.state !== 'running') {
+      // הצליל לא פעיל: מנסים להעיר אותו, ומנגנים רק אם התעורר מיד. לא משאירים צליל בתור שיתנגן אחר כך
+      var t0 = Date.now();
+      try { var pr = a.resume(); if (pr && pr.then) pr.then(function () { if (Date.now() - t0 < 300 && a === AC && a.state === 'running') tone(freq, start, dur, vol, type); }, function () {}); } catch (e) {}
+      return;
+    }
+    var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + start;
+    LIVE.push(o); o.onended = function () { var i = LIVE.indexOf(o); if (i >= 0) LIVE.splice(i, 1); };
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out(a)); o.start(t); o.stop(t + dur + 0.02);
+    return o;
+  }
+  // גל ריבועי בתדרים 2–3 קילוהרץ: התחום שבו הרמקול של הטלפון הכי חזק והאוזן הכי רגישה
+  function soundClick() { tone(2200, 0, 0.09, 1, 'square'); tone(1100, 0, 0.09, 0.6, 'square'); }
+  function soundStart(d) { return [tone(1760, d || 0, 0.35, 1, 'square'), tone(880, d || 0, 0.35, 0.7, 'square')]; }
+  // ספירה לאחור להזנקה: צליל חלש בכל שנייה
+  function soundPrep(d) { return tone(880, d, 0.14, 0.12, 'sine'); }
+  // סיום הזמן: שלושה צפצופים קצרים ואחד ארוך, כשתי שניות, בעוצמה מלאה
+  function soundBell() {
+    [[0, 0.3], [0.4, 0.3], [0.8, 0.3], [1.2, 0.7]].forEach(function (x) { tone(2637, x[0], x[1], 1, 'square'); tone(3136, x[0], x[1], 0.9, 'square'); tone(1318, x[0], x[1], 0.8, 'square'); });
+  }
+
+
+  // המסך לא נכבה באמצע מבחן
+  var lock = null;
+  function wake(on) {
+    if (!on) { if (lock) { try { lock.release(); } catch (e) {} lock = null; } return; }
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if ($app.querySelector('.cnum')) lock = l; else l.release(); }, function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && $app.querySelector('.cnum')) wake(true); });
+
+  function home() {
+    wake(false);
+    $app.innerHTML = '<h1>מונה מבחני כושר</h1><div class="tiles">' + TESTS.map(function (t) {
+      return '<button class="tile" style="background:' + t.color + '" data-t="' + t.id + '"><b>' + t.name + '</b><span' + (t.secs ? '>' + mmss(t.secs) : ' class="free">בלי טיימר') + '</span></button>';
+    }).join('') + '</div>';
+    $app.onclick = function (e) {
+      var b = e.target.closest('[data-t]'); if (!b) return;
+      openCounter(TESTS.filter(function (t) { return t.id === b.getAttribute('data-t'); })[0]);
+    };
+    window.scrollTo(0, 0);
+  }
+
+  function openCounter(info) {
+    var count = 0, left = info.secs, running = false, timer = null, endAt = 0;
+    var prep = null, prepEnd = 0, prepOsc = []; // 3 שניות הזנקה לפני שהטיימר מתחיל
+    freshAudio(); wake(true);
+    function list() { return Array.isArray(results[info.id]) ? results[info.id] : (results[info.id] = []); }
+    function resHtml() {
+      var l = list(); if (!l.length) return '';
+      return '<div class="rhead"><span>תוצאות (' + l.length + ')</span><button data-sact="clear">ניקוי הרשימה</button></div><ol class="res">' +
+        l.map(function (v, i) { return '<li><i>' + (i + 1) + '.</i><b>' + Number(v) + '</b><button data-sact="del" data-i="' + i + '" aria-label="מחיקת תוצאה ' + (i + 1) + '">✕</button></li>'; }).reverse().join('') + '</ol>';
+    }
+    function draw() {
+      $app.innerHTML = '<div class="counter"><div class="head"><button class="icon-btn" data-sact="close">חזרה</button><h2>' + info.name + '</h2><span style="width:68px"></span></div>' +
+        (info.secs ? '<div class="ctimer' + (prep ? ' prep' : running ? ' run' : left === 0 ? ' done' : '') + '"><div class="ctime" id="ctime">' + (prep ? Math.max(1, Math.ceil((prepEnd - Date.now()) / 1000)) : mmss(left)) + '</div>' +
+          '<div class="cbtns2"><button class="btn small ' + (running || prep ? 'secondary' : 'primary') + '" data-sact="tstart">' + (prep ? 'ביטול' : running ? '⏸ עצירה' : left === info.secs ? '▶︎ התחלה' : left === 0 ? '↺ שוב' : '▶︎ המשך') + '</button>' +
+          (left !== info.secs ? '<button class="btn small secondary" data-sact="treset">↺ איפוס</button>' : '') + '</div></div>' : '') +
+        '<div class="cnum" id="cnum">' + count + '</div>' +
+        // רטט: מתג מערכת שקוף מכסה כל כפתור. הלחיצה האמיתית נוחתת עליו, ו-iOS נותן עליו משוב הפטי קל
+        '<div class="cpm"><label class="cbtn plus" data-sact="plus"><input type="checkbox" switch class="hapt" aria-label="עוד אחד">+</label>' +
+        '<label class="cbtn minus" data-sact="minus"><input type="checkbox" switch class="hapt" aria-label="פחות אחד">−</label></div>' +
+        '<button class="btn primary block" data-sact="save">שמירה ואיפוס</button><div id="res">' + resHtml() + '</div></div>';
+    }
+    function upd() { var n = document.getElementById('cnum'); if (n) n.textContent = count; }
+    function updRes() { document.getElementById('res').innerHTML = resHtml(); }
+    function cancelPrep() {
+      if (prep) { clearInterval(prep); prep = null; }
+      prepOsc.forEach(function (o) { try { if (o) o.stop(); } catch (e) {} }); prepOsc = [];
+    }
+    function stopTimer() { cancelPrep(); clearInterval(timer); timer = null; running = false; }
+    function startPrep() {
+      prepEnd = Date.now() + 3000;
+      // כל הצלילים מתוזמנים מראש בלחיצה עצמה: שלושה חלשים, ואז צליל ההזנקה החזק בדיוק כשהטיימר מתחיל
+      prepOsc = [soundPrep(0), soundPrep(1), soundPrep(2)].concat(soundStart(3) || []);
+      prep = setInterval(function () {
+        var n = Math.ceil((prepEnd - Date.now()) / 1000);
+        if (n <= 0) { clearInterval(prep); prep = null; prepOsc = []; endAt = prepEnd + left * 1000; running = true; timer = setInterval(tick, 200); draw(); return; }
+        var el = document.getElementById('ctime'); if (el) el.textContent = n;
+      }, 100);
+      draw();
+    }
+    function tick() {
+      left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      var el = document.getElementById('ctime'); if (el) el.textContent = mmss(left);
+      if (left <= 0) { var late = Date.now() - endAt > 2500; stopTimer(); if (!late && !document.hidden) soundBell(); draw(); toast('⏰ הזמן נגמר', 2500); }
+    }
+    draw(); window.scrollTo(0, 0);
+    $app.onclick = function (e) {
+      var b = e.target.closest('[data-sact]'); if (!b) return;
+      var a = b.getAttribute('data-sact');
+      if (a === 'close') {
+        if ((count || running || prep) && !confirm('יש מדידה שלא נשמרה' + (count ? ' (' + count + ')' : '') + '.\nלצאת בלי לשמור?')) return;
+        stopTimer(); stopAllSounds(); home(); return;
+      }
+      if ((a === 'plus' || a === 'minus') && e.target.tagName !== 'INPUT') return; // סופרים רק את הלחיצה על המתג עצמו (לא פעמיים)
+      if ((a === 'plus' || a === 'minus') && navigator.vibrate) { try { navigator.vibrate(15); } catch (er) {} }
+      if (a === 'plus') { count++; soundClick(); upd(); }
+      if (a === 'minus') { if (count > 0) count--; upd(); }
+      if (a === 'save') {
+        if (!count) return toast('אין מה לשמור עדיין');
+        if ((running || prep) && !confirm('הטיימר עדיין פועל. לעצור ולשמור ' + count + '?')) return;
+        list().push(count); store(); stopTimer(); stopAllSounds();
+        toast('נשמר: ' + count); count = 0; left = info.secs; draw();
+      }
+      if (a === 'del') {
+        var i = +b.getAttribute('data-i');
+        if (confirm('למחוק את תוצאה ' + (i + 1) + ' (' + list()[i] + ')?')) { list().splice(i, 1); store(); updRes(); }
+      }
+      if (a === 'clear' && confirm('למחוק את כל התוצאות של ' + info.name + '?')) { results[info.id] = []; store(); updRes(); }
+      if (a === 'tstart') {
+        if (prep) { cancelPrep(); draw(); return; }
+        if (running) { stopTimer(); draw(); return; }
+        if (left === 0) { left = info.secs; count = 0; }
+        if (left === info.secs) { startPrep(); return; } // התחלה חדשה: 3 שניות הזנקה. "המשך" אחרי עצירה מתחיל מיד
+        endAt = Date.now() + left * 1000; running = true; soundStart(); timer = setInterval(tick, 200); draw();
+      }
+      if (a === 'treset') { stopTimer(); left = info.secs; draw(); }
+    };
+  }
+
+  home();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
